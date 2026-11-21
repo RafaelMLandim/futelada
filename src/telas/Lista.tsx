@@ -2,7 +2,7 @@ import { useRef, useState, type FormEvent } from 'react'
 import { LuvaDoGoleiro } from '../components/LuvaDoGoleiro'
 import {
   adicionarJogador, blocosDaFila, comecar, sortearPrimeirosTimes, novoJogador, podeComecar, removerJogador,
-  LADOS, parecidoNaTurma, resumoPagamentos, subiuDe, sugestoes, todosOsJogadores, type JogadorDaTurma, definirGoleiros, contaNaLista, incluirConta, ligarConta, passarParaALinha, passarParaOGol, quemFoiEmbora, voltouParaALista,
+  LADOS, parecidoNaTurma, resumoPagamentos, subiuDe, sugestoes, todosOsJogadores, type JogadorDaTurma, definirGoleiros, contaNaLista, incluirConta, ligarConta, moverNaFila, passarParaALinha, passarParaOGol, quemFoiEmbora, voltouParaALista,
 } from '../logic'
 import { useListaDaPelada } from '../store/listaDaPelada'
 import { useFotosDasContas } from '../store/denuncias'
@@ -150,6 +150,8 @@ export function Lista({ pelada, cobranca, onApitar }: { pelada: Pelada; cobranca
   }
   // os três pontinhos do jogador (na fila) ou do goleiro fixo: as ações dele
   const [opcoes, setOpcoes] = useState<{ tipo: 'jogador' | 'goleiro'; id: string; nome: string } | null>(null)
+  // mudar de lugar na fila: o organizador toca no lugar certo (quem estava ali e depois desce uma)
+  const [mudando, setMudando] = useState<{ id: string; nome: string } | null>(null)
   const goleiroFoiEmbora = (quem: string) => {
     confirmar({
       titulo: 'Foi embora?', mensagem: `${quem} foi embora? Ele sai dos goleiros fixos.`, botao: 'Foi embora', perigo: true,
@@ -417,11 +419,43 @@ export function Lista({ pelada, cobranca, onApitar }: { pelada: Pelada; cobranca
                   <Icone nome="saiu" tamanho={20} /> Foi embora
                 </button>
               </div>
+              {opcoes.tipo === 'jogador' && estado.fila.length > 1 && (
+                <button className="btn w sm" onClick={() => { setOpcoes(null); setMudando({ id: opcoes.id, nome: opcoes.nome }) }}>↕ Mudar de lugar na fila</button>
+              )}
               {/* entrou pelo link e foi engano: volta para os Confirmados (só antes da primeira partida) */}
               {opcoes.tipo === 'jogador' && estado.vieramDoLink?.[opcoes.id] && !estado.emCampo && estado.historico.length === 0 && (
                 <button className="btn w sm" onClick={() => { setOpcoes(null); link.voltarParaConfirmados(opcoes.id) }}>↩ Voltar para os confirmados</button>
               )}
               <button className="lnk" style={{ justifySelf: 'center' }} onClick={() => setOpcoes(null)}>Fechar</button>
+            </div>
+          </section>
+        </div>
+      )}
+      {mudando && (
+        <div className="modal" role="dialog" aria-modal="true" aria-label={`Mudar ${mudando.nome} de lugar`} onClick={() => setMudando(null)}>
+          <section className="panel" style={{ color: 'var(--navy)', width: '100%', maxWidth: 360, maxHeight: '85vh', display: 'flex', flexDirection: 'column' }} onClick={(ev) => ev.stopPropagation()}>
+            <div className="ph">Mudar de lugar<span className="sub">{mudando.nome}</span></div>
+            <div className="pb" style={{ fontWeight: 600, lineHeight: 1.4, paddingBottom: 6 }}>
+              Toque no lugar onde <b>{mudando.nome}</b> deve ficar. Quem está ali e depois desce uma posição.
+            </div>
+            <div style={{ overflowY: 'auto' }}>
+              {estado.fila.map((jogador, indice) => {
+                const ele = jogador.id === mudando.id
+                const time = estado.filaTimes[Math.floor(indice / linha)]
+                return (
+                  <button key={jogador.id} className="tr" disabled={ele}
+                    style={{ width: '100%', border: 0, font: 'inherit', color: 'var(--navy)', textAlign: 'left', cursor: ele ? 'default' : 'pointer', background: ele ? 'var(--amarelo)' : undefined }}
+                    aria-label={ele ? `${jogador.nome}, lugar atual` : `Colocar ${mudando.nome} no ${indice + 1}º lugar`}
+                    onClick={() => { aplicar((e) => moverNaFila(e, mudando.id, indice)); setMudando(null) }}>
+                    <span className="no">{indice + 1}</span>
+                    <span className="nome">{jogador.nome}</span>
+                    <span className="mut" style={{ fontSize: 12 }}>{ele ? 'está aqui' : `Time ${time}`}</span>
+                  </button>
+                )
+              })}
+            </div>
+            <div className="pb" style={{ display: 'grid' }}>
+              <button className="lnk" style={{ justifySelf: 'center' }} onClick={() => setMudando(null)}>Cancelar</button>
             </div>
           </section>
         </div>

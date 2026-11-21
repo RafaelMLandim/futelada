@@ -3,7 +3,7 @@
 
 export { configPadrao, novaSessao, alterarLinha, definirColete } from './sessao'
 export { resumoParaAsCartas, type ResumoDaCarta } from './carta'
-export { novoJogador, adicionarJogador, contasDaPelada, ligarConta, nomeSemRepetir, contaNaLista, incluirConta, passarParaALinha, passarParaOGol, quemFoiEmbora, removerJogador, todosOsJogadores, voltouParaALista } from './jogadores'
+export { novoJogador, adicionarJogador, contasDaPelada, ligarConta, nomeSemRepetir, contaNaLista, incluirConta, moverNaFila, passarParaALinha, passarParaOGol, quemFoiEmbora, removerJogador, todosOsJogadores, voltouParaALista } from './jogadores'
 export { blocosDaFila, timesDaFila, timesCompletosNaFila } from './fila'
 export { podeComecar, sortearPrimeirosTimes, comecar, gol, passe, removerGol, acabouPorGols, vitoria } from './partida'
 export { empateSaemOsDois, empate } from './empate'

@@ -1,7 +1,7 @@
 import { ligarConta, nomeSemRepetir, adicionarJogador as adicionarParaTeste, novoJogador as novoParaTeste } from '..'
 import { configPadrao as configParaTeste, novaSessao as sessaoParaTeste } from '..'
 import { describe, expect, it } from 'vitest'
-import { adicionarJogador, alterarLinha, comecar, novoJogador, removerJogador } from '..'
+import { adicionarJogador, alterarLinha, comecar, moverNaFila, novoJogador, removerJogador } from '..'
 import { blocos, LISTA, nomes, sessao } from './utils'
 
 describe('chegadas e saídas', () => {
@@ -50,5 +50,23 @@ describe('nomes repetidos e conta', () => {
     const novo = ligarConta(inicio, alvo.id, 'conta-1')
     expect(novo.fila.find((jogador) => jogador.id === alvo.id)?.conta).toBe('conta-1')
     expect(novo.fila.find((jogador) => jogador.id === outro.id)?.conta).toBeUndefined()
+  })
+})
+
+describe('mudar de lugar na fila', () => {
+  it('quem chegou cedo e foi colocado no fim sobe para o lugar certo; os outros descem uma', () => {
+    const lista = 'ABCDEFGHIJ'.split('')
+    let s = sessao(lista)
+    s = moverNaFila(s, s.fila.find((jogador) => jogador.nome === 'J')!.id, 1)
+    expect(nomes(s.fila)).toEqual(['A', 'J', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I'])
+  })
+
+  it('também desce, e no meio da pelada só mexe na fila (não em quem está em campo)', () => {
+    let s = comecar(sessao('ABCDEFGHIJKLMN'.split('')))
+    const campo = s.emCampo
+    s = moverNaFila(s, s.fila[0].id, 5)
+    expect(nomes(s.fila)).toEqual(['J', 'K', 'L', 'M', 'N', 'I'])
+    expect(s.emCampo).toBe(campo)
+    expect(moverNaFila(s, s.emCampo!.A.jogadores[0].id, 0)).toBe(s)
   })
 })

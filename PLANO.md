@@ -1371,3 +1371,10 @@ Decidido: a carta do torneio fica **separada** da pelada; quem foi digitado pelo
   direto para a conta do organizador. Custo: 1 documento pequeno por pessoa por torneio (1 leitura ao abrir a lista).
 - **Código:** `logic/torneio/historico.ts` (testes), `store/historicoDeTorneios.ts`, `telas/torneio/HistoricoDeTorneios.tsx`,
   `functions/historico.js` (testes).
+
+## 25. Mudar de lugar na fila (21/11/2026)
+
+- Nos três pontinhos de quem está na fila: **"Mudar de lugar na fila"**. Abre a fila numerada; o organizador toca no lugar
+  certo e o jogador entra ali. Quem estava naquele lugar e depois **desce uma posição** (não troca com ninguém).
+- Serve antes de apitar (lista de chegada) e no meio da pelada (só a fila; quem está em campo não muda).
+- A marca "↑ T…" fica só em quem ficou mais para frente; quem desceu não ganha marca.

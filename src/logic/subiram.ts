@@ -26,9 +26,15 @@ export function atualizarSubiram(antes: Estado, depois: Estado): Estado {
   const para = timeDeCadaJogador(depois)
   // substituto de machucado que voltou para o time antigo não "subiu": voltou para o lugar dele
   const voltou = (id: string, numero: number) => antes.machucados.some((m) => m.substituto?.id === id && m.substituto.deTime === numero)
+  // quem estava na fila e ficou mais para trás (o organizador mudou alguém de lugar) desceu, não subiu
+  const lugarAntes = new Map(antes.fila.map((jogador, indice) => [jogador.id, indice]))
+  const desceu = (id: string, indice: number) => (lugarAntes.get(id) ?? Infinity) < indice
+  const lugarDepois = new Map(depois.fila.map((jogador, indice) => [jogador.id, indice]))
   const mudaram: Subiu[] = []
   for (const [id, numero] of para) {
     const anterior = de.get(id)
+    const naFila = lugarDepois.get(id)
+    if (naFila !== undefined && desceu(id, naFila)) continue
     if (anterior !== undefined && anterior !== numero && !voltou(id, numero)) mudaram.push({ jogadorId: id, de: anterior, para: numero })
   }
   return mudaram.length ? { ...depois, subiram: mudaram } : depois

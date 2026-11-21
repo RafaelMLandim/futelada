@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { adicionarJogador, alterarLinha, atualizarSubiram, comecar, gol, novoJogador, removerJogador, subiuDe, vitoria } from '..'
+import { adicionarJogador, alterarLinha, atualizarSubiram, comecar, gol, moverNaFila, novoJogador, removerJogador, subiuDe, vitoria } from '..'
 import type { Estado } from '../../types/pelada'
-import { LISTA, sessao } from './utils'
+import { LISTA, nomes, sessao } from './utils'
 
 // Aplica a ação como o app faz: atualizando as marcas de quem subiu
 const fazer = (s: Estado, fn: (e: Estado) => Estado) => atualizarSubiram(s, fn(s))
@@ -45,5 +45,16 @@ describe('quem subiu', () => {
     expect(s.subiram.length).toBeGreaterThan(0)
     s = fazer(s, (e) => alterarLinha(e, 3))
     expect(s.subiram).toEqual([])
+  })
+})
+
+describe('mudar de lugar na fila', () => {
+  it('só quem ficou mais para frente ganha a marca de que subiu; quem desceu não', () => {
+    const antes = sessao('ABCDEFGHIJKL'.split(''))
+    const depois = atualizarSubiram(antes, moverNaFila(antes, antes.fila[11].id, 1))
+    expect(depois.subiram.map((item) => [nomes(depois.fila.filter((jogador) => jogador.id === item.jogadorId))[0], item.de, item.para])).toEqual([['L', 3, 1]])
+    const desceu = atualizarSubiram(antes, moverNaFila(antes, antes.fila[0].id, 11))
+    // A foi para o fim; E e I subiram de time
+    expect(desceu.subiram.map((item) => nomes(desceu.fila.filter((jogador) => jogador.id === item.jogadorId))[0]).sort()).toEqual(['E', 'I'])
   })
 })

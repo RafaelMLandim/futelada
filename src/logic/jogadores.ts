@@ -93,6 +93,20 @@ export function removerJogador(estado: Estado, id: string): Estado {
 }
 
 /**
+ * Mudar de lugar na fila (ex.: o organizador esqueceu o nome e colocou no fim quem chegou cedo).
+ * O jogador passa a ficar na `posicao` (0 = primeiro da fila); quem estava dali em diante desce uma.
+ * Quem está em campo não muda.
+ */
+export function moverNaFila(estado: Estado, jogadorId: string, posicao: number): Estado {
+  const jogador = estado.fila.find((item) => item.id === jogadorId)
+  if (!jogador) return estado
+  const semEle = estado.fila.filter((item) => item.id !== jogadorId)
+  const destino = Math.max(0, Math.min(posicao, semEle.length))
+  if (estado.fila[destino]?.id === jogadorId) return estado
+  return { ...estado, fila: [...semEle.slice(0, destino), jogador, ...semEle.slice(destino)] }
+}
+
+/**
  * Quem está na fila vira goleiro fixo: sai da fila e entra no gol, levando a conta (a carta continua dele).
  * Quem está em campo não muda no meio da partida.
  */
