@@ -239,8 +239,9 @@ export function Jogo({ pelada, onLista }: { pelada: Pelada; onLista: () => void 
 
         {!somenteLeitura && <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr auto', gap: 8 }}>
           {LADOS.map((lado) => (
-            <button key={lado} className="btn w sm" onClick={() => setGolDe(lado)} aria-label={`Gol do ${coletes[lado].nome}`}>
-              <Camisa cor={coletes[lado].cor} tamanho={20} /> Gol
+            <button key={lado} className="btn w sm" style={corDoBotao(lado)} onClick={() => setGolDe(lado)} aria-label={`Gol do ${coletes[lado].nome}`}>
+              {/* a camisa na cor do botão: o contorno na cor do texto, para aparecer */}
+              <Camisa cor={coletes[lado].cor} contorno={textoSobre(coletes[lado].cor)} tamanho={20} /> Gol
             </button>
           ))}
           <button className="ib" style={{ width: 46, height: 46, boxShadow: '0 3px 0 var(--borda)', background: app.crono.rodando ? '#fff' : 'var(--amarelo)' }}
