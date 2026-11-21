@@ -11,7 +11,7 @@ import { linkDePagamento } from '../store/cobranca'
 import { useJogadoresDaTurma } from '../store/turmas'
 import type { StatusPagamento } from '../types/pelada'
 import { useConfirmar } from '../utils/confirmacao'
-import { normalizarNome, reais } from '../utils/formatar'
+import { maiusculas, normalizarNome, reais } from '../utils/formatar'
 import { compartilharTexto } from '../utils/nativo'
 import { pixCopiaECola } from '../utils/pix'
 
@@ -125,7 +125,7 @@ function QuemParticipa({ escolhidos, sugestoes, travados, onMudar }: {
         : <div style={{ display: 'grid', gap: 8 }}>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr auto', gap: 6 }}>
               <input className="inp" style={{ minWidth: 0 }} maxLength={30} placeholder="Nome de quem vai pagar" value={novo}
-                onChange={(evento) => setNovo(evento.target.value)} onKeyDown={(evento) => { if (evento.key === 'Enter') adicionarNome() }} />
+                autoCapitalize="characters" enterKeyHint="done" onChange={(evento) => setNovo(maiusculas(evento.target.value))} onKeyDown={(evento) => { if (evento.key === 'Enter') adicionarNome() }} />
               <button className="btn sm" style={{ width: 'auto', paddingInline: 14 }} disabled={!novo.trim()} onClick={adicionarNome}>Adicionar</button>
             </div>
             {foraComConta.length > 0 && <>
