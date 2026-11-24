@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { adicionarJogador, comecar, empate, novoJogador, removerJogador, timesDaFila, vitoria } from '..'
+import { adicionarJogador, comecar, configPadrao, empate, novaSessao, novoJogador, removerJogador, timesDaFila, vitoria } from '..'
 import type { Estado } from '../../types/pelada'
 import { LISTA, nomes, sessao } from './utils'
 
@@ -50,5 +50,34 @@ describe('numeração dos times', () => {
     const felipe = s.fila.at(-1)!
     s = removerJogador(s, felipe.id)
     expect(fila(s)).toEqual([[3, ['Mano', 'Lucas', 'Pedro', 'Thiago']]])
+  })
+})
+
+describe('número do time não pula', () => {
+  it('quem entrou na lista e saiu antes de apitar não gasta o Time 1', () => {
+    let estado = novaSessao(configPadrao)
+    const engano = novoJogador('ENGANO')
+    estado = removerJogador(adicionarJogador(estado, engano), engano.id)
+    for (const nome of 'ABCDEFGH'.split('')) estado = adicionarJogador(estado, novoJogador(nome))
+    expect(estado.filaTimes).toEqual([1, 2])
+    expect(comecar(estado).emCampo).toMatchObject({ A: { numero: 1 }, B: { numero: 2 } })
+  })
+
+  it('no meio da pelada, um bloco que sumiu sem jogar também devolve o número', () => {
+    let estado = comecar(sessao('ABCDEFGH'.split('')))
+    const atrasado = novoJogador('ATRASADO')
+    estado = removerJogador(adicionarJogador(estado, atrasado), atrasado.id)
+    for (const nome of 'IJKL'.split('')) estado = adicionarJogador(estado, novoJogador(nome))
+    expect(estado.filaTimes).toEqual([3])
+  })
+
+  it('número de time que já jogou não é reaproveitado', () => {
+    // 12 na lista: Time 1 x Time 2 em campo, Time 3 na fila
+    let estado = comecar(sessao('ABCDEFGHIJKL'.split('')))
+    estado = vitoria(estado, 'A') // o Time 2 perde e vai para a fila; o Time 3 entra
+    expect(estado.filaTimes).toEqual([2])
+    for (const jogador of [...estado.fila]) estado = removerJogador(estado, jogador.id) // o Time 2 inteiro foi embora
+    for (const nome of 'MNOP'.split('')) estado = adicionarJogador(estado, novoJogador(nome))
+    expect(estado.filaTimes).toEqual([4])
   })
 })

@@ -31,7 +31,15 @@ export function timesCompletosNaFila(estado: Estado): number {
 export function numerarFila(estado: Estado, preferido?: number): Estado {
   const blocos = Math.ceil(estado.fila.length / estado.config.linha)
   const numeros = estado.filaTimes.slice(0, blocos)
-  let proximo = estado.proximoNumero
+  // Número de um bloco que sumiu sem nunca ter jogado (alguém entrou na lista e saiu antes, ou tocou em "Chegou"
+  // por engano) volta a ficar livre: senão a pelada começava com o Time 2 e pulava números.
+  const usados = [
+    ...numeros,
+    ...(estado.emCampo ? [estado.emCampo.A.numero, estado.emCampo.B.numero] : []),
+    ...estado.historico.flatMap((partida) => [partida.timeA?.numero ?? 0, partida.timeB?.numero ?? 0]),
+    ...(preferido === undefined ? [] : [preferido]),
+  ]
+  let proximo = Math.min(estado.proximoNumero, Math.max(0, ...usados) + 1)
   let pref = preferido
   while (numeros.length < blocos) {
     if (pref !== undefined) {
