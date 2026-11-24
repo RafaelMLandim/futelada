@@ -52,8 +52,15 @@ export function Lista({ pelada, cobranca, onApitar }: { pelada: Pelada; cobranca
     setMeIncluindo(false)
     // o nome digitado vira o apelido da conta (aparece igual nas próximas peladas e na carta)
     if (!nomeDaConta) void salvarDadosDoJogador({ apelido: meuNome }).catch(() => null)
-    if (souEuJaNaLista && meuNomeSemConta && !noGol) aplicar((e) => ligarConta(e, meuNomeSemConta.id, minhaConta))
-    else aplicar((e) => incluirConta(e, minhaConta, meuNome, noGol))
+    if (souEuJaNaLista && meuNomeSemConta && !noGol) return aplicar((e) => ligarConta(e, meuNomeSemConta.id, minhaConta))
+    // antes de apitar: entra nos Confirmados (o nome aparece no link e conta para animar a turma); ao chegar, toca
+    // em "Chegou" como os outros. Com a pelada rolando (ou sem internet), entra direto na fila, como antes.
+    const nome = meuNome
+    if (!estado.emCampo && estado.historico.length === 0) {
+      void link.meConfirmar(nome, noGol).then((confirmou) => { if (!confirmou) aplicar((e) => incluirConta(e, minhaConta, nome, noGol)) })
+      return
+    }
+    aplicar((e) => incluirConta(e, minhaConta, nome, noGol))
   }
   const [nome, setNome] = useState('')
   const confirmar = useConfirmar()
@@ -213,7 +220,7 @@ export function Lista({ pelada, cobranca, onApitar }: { pelada: Pelada; cobranca
           <button className="btn w sm" style={{ textTransform: 'none' }} onClick={() => void compartilharLink()}>
             <Icone nome="compartilhar" tamanho={20} /> Link de presença
           </button>
-          {minhaConta && !euNaLista && (
+          {minhaConta && !euNaLista && !confirmados.some((confirmado) => confirmado.id === minhaConta) && (
             <button className="btn w sm" style={{ textTransform: 'none' }} onClick={() => setMeIncluindo(true)}>
               <Icone nome="mais" tamanho={20} /> Me incluir
             </button>

@@ -1,7 +1,7 @@
 // Link da pelada, lado do organizador (PLANO.md, seção 17.2): quem abre o link se coloca nos Confirmados, e o
 // organizador toca em quem chegou para pôr na fila. O link nunca mexe na fila sozinho.
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { adicionarJogador, chegouGoleiro, contaNaLista, ligarConta, nomeSemRepetir, novoJogador, quemChegouNaTurma, removerJogador, todosOsJogadores, type JogadorDaTurma } from '../logic'
 import { novoCodigo } from '../logic/torneio'
 import { obterNuvem } from '../nuvem'
@@ -18,6 +18,8 @@ export function useListaDaPelada(pelada: Pelada, ativa: boolean, turma: readonly
   const { app, aplicar } = pelada
   const codigo = ativa ? (app.estado.listaDaPelada ?? null) : null
   const [confirmados, setConfirmados] = useState<ConfirmadoNaLista[]>([])
+  // o código do link criado agora (o estado da pelada só traz ele no próximo render)
+  const codigoCriado = useRef<string | null>(null)
 
   useEffect(() => {
     if (!codigo) return
@@ -38,10 +40,29 @@ export function useListaDaPelada(pelada: Pelada, ativa: boolean, turma: readonly
       atual = novoCodigo()
       const novo = atual
       await nuvem.abrirLista(novo, dataHoje())
+      codigoCriado.current = novo
       aplicar((estado) => ({ ...estado, listaDaPelada: novo }))
     }
     return linkDaLista(atual)
   }, [app.estado.listaDaPelada, aplicar])
+
+  /**
+   * O organizador se coloca nos Confirmados com a própria conta, como quem abre o link: o nome aparece para quem
+   * olha a lista e conta no número de confirmados. Ao chegar, toca em "Chegou" como os outros. Cria o link se ainda
+   * não tem. Devolve false se não deu (sem internet ou sem nuvem): aí quem chama põe direto na fila.
+   */
+  const meConfirmar = useCallback(async (nome: string, goleiro: boolean): Promise<boolean> => {
+    try {
+      const nuvem = await obterNuvem()
+      if (!nuvem || !(await criarLink())) return false
+      const atual = app.estado.listaDaPelada ?? codigoCriado.current
+      if (!atual) return false
+      await nuvem.confirmarNaLista(atual, nome, true, goleiro)
+      return true
+    } catch {
+      return false
+    }
+  }, [app.estado.listaDaPelada, criarLink])
 
   /** Sai dos confirmados do organizador; no link, a pessoa vê que já está na fila. */
   const marcarNaFila = useCallback((id: string) => {
@@ -90,5 +111,5 @@ export function useListaDaPelada(pelada: Pelada, ativa: boolean, turma: readonly
     if (codigo) void obterNuvem().then((nuvem) => nuvem?.voltarParaConfirmados(codigo, confirmadoId)).catch(() => null)
   }, [aplicar, app.estado.vieramDoLink, codigo])
 
-  return { codigo, confirmados, criarLink, chegou, mesmaPessoa, voltarParaConfirmados }
+  return { codigo, confirmados, criarLink, meConfirmar, chegou, mesmaPessoa, voltarParaConfirmados }
 }
