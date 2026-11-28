@@ -1378,3 +1378,11 @@ Decidido: a carta do torneio fica **separada** da pelada; quem foi digitado pelo
   certo e o jogador entra ali. Quem estava naquele lugar e depois **desce uma posição** (não troca com ninguém).
 - Serve antes de apitar (lista de chegada) e no meio da pelada (só a fila; quem está em campo não muda).
 - A marca "↑ T…" fica só em quem ficou mais para frente; quem desceu não ganha marca.
+
+## 26. Time 1 de volta e "Me incluir" nos Confirmados (versão 1.0.25, 28/11/2026)
+
+- **Número do time não pula:** um bloco da fila que sumiu sem nunca ter jogado (alguém entrou e saiu antes de apitar,
+  "Chegou" por engano e "Voltar para os confirmados") devolve o número. A pelada volta a começar no **Time 1 x Time 2**.
+  Número de time que já jogou não é reaproveitado. Peladas antigas do histórico ficam como estavam.
+- **"Me incluir" antes de apitar:** o organizador entra nos **Confirmados do link** (todo mundo vê o nome e o total),
+  e não direto na fila. Na chegada, "Chegou" como qualquer um. Depois de começar, continua entrando direto na fila.
