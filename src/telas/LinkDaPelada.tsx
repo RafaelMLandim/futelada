@@ -6,6 +6,7 @@ import { obterNuvem } from '../nuvem'
 import type { PeladaCompartilhada } from '../nuvem/tipos'
 import { EntrarNaLista } from './EntrarNaLista'
 import { PagarPelada } from './PagarPelada'
+import { useVoltar } from '../utils/voltar'
 import { AcompanharPelada, SemPelada } from './PeladaAoVivo'
 
 type Parte = 'lista' | 'aovivo' | 'pagar'
@@ -36,9 +37,11 @@ function usePartesDaPelada(codigo: string) {
 /** A pelada já começou (tem jogo rolando ou jogado) ou acabou: abre no ao vivo. */
 const comecou = (pelada: PeladaCompartilhada) => pelada.encerrada || !!pelada.app.estado.emCampo || pelada.app.estado.historico.length > 0
 
-export function LinkDaPelada({ codigo }: { codigo: string }) {
+/** `aoVoltar`: aberto dentro do app ("Peladas de hoje", seção 28.4): o "← Voltar" e o "voltar" do celular. */
+export function LinkDaPelada({ codigo, aoVoltar }: { codigo: string; aoVoltar?: () => void }) {
   const { lista, pagar, aoVivo } = usePartesDaPelada(codigo)
   const [escolhida, setEscolhida] = useState<Parte | null>(null)
+  useVoltar(!!aoVoltar, () => aoVoltar?.())
   const partes = ([['lista', lista], ['aovivo', !!aoVivo], ['pagar', pagar]] as const).filter(([, tem]) => tem).map(([parte]) => parte)
   const carregando = lista === undefined || pagar === undefined || aoVivo === undefined
   if (!partes.length) return <SemPelada carregando={carregando} />
@@ -46,13 +49,18 @@ export function LinkDaPelada({ codigo }: { codigo: string }) {
   const padrao: Parte = aoVivo && comecou(aoVivo) ? 'aovivo' : lista ? 'lista' : partes[0]
   const parte = escolhida && partes.includes(escolhida) ? escolhida : padrao
 
-  const abas = partes.length > 1 && (
-    <div role="tablist" aria-label="Partes da pelada" style={{ display: 'grid', gridTemplateColumns: `repeat(${partes.length}, 1fr)`, gap: 6, padding: '8px 12px', background: 'var(--navy)' }}>
-      {partes.map((item) => (
-        <button key={item} role="tab" aria-selected={parte === item} className={'btn sm' + (parte === item ? '' : ' w')} onClick={() => setEscolhida(item)}>
-          {item === 'aovivo' && <span aria-hidden="true" style={{ color: 'var(--vermelho)' }}>● </span>}{ROTULO[item]}
-        </button>
-      ))}
+  const abas = (partes.length > 1 || aoVoltar) && (
+    <div style={{ display: 'grid', gap: 6, padding: '8px 12px', background: 'var(--navy)' }}>
+      {aoVoltar && <button className="lnk" onClick={aoVoltar} style={{ color: '#fff', fontWeight: 700, justifySelf: 'start' }}>← Voltar</button>}
+      {partes.length > 1 && (
+        <div role="tablist" aria-label="Partes da pelada" style={{ display: 'grid', gridTemplateColumns: `repeat(${partes.length}, 1fr)`, gap: 6 }}>
+          {partes.map((item) => (
+            <button key={item} role="tab" aria-selected={parte === item} className={'btn sm' + (parte === item ? '' : ' w')} onClick={() => setEscolhida(item)}>
+              {item === 'aovivo' && <span aria-hidden="true" style={{ color: 'var(--vermelho)' }}>● </span>}{ROTULO[item]}
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   )
   if (parte === 'lista') return <EntrarNaLista codigo={codigo} abas={abas} />

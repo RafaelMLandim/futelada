@@ -472,3 +472,35 @@ describe('esse sou eu (pedido para ser um jogador digitado)', () => {
     await assertSucceeds(deleteDoc(doc(ana(), `${TORNEIO}/pedidos/beto`)))
   })
 })
+
+describe('agenda da turma e lista do dia (PLANO.md, seção 28.4)', () => {
+  const agendaDaAna = { dono: 'ana', nomeDoDono: 'Ana', nomeDaTurma: 'PELADA DE SEGUNDA', dias: [1], hora: '20:00', contas: ['carla'] }
+
+  test('só a dona grava a agenda; quem é da turma lê e lista pelas próprias contas', async () => {
+    await assertFails(setDoc(doc(beto(), 'agendas/t1'), { ...agendaDaAna, dono: 'ana' }))
+    await assertSucceeds(setDoc(doc(ana(), 'agendas/t1'), agendaDaAna))
+    await assertFails(setDoc(doc(beto(), 'agendas/t1'), { ...agendaDaAna, dono: 'beto' })) // não toma a agenda
+    await assertFails(updateDoc(doc(carla(), 'agendas/t1'), { contas: ['carla', 'beto'] }))
+    await assertSucceeds(getDoc(doc(carla(), 'agendas/t1')))
+    await assertFails(getDoc(doc(beto(), 'agendas/t1')))
+    await assertFails(getDoc(doc(anonimo(), 'agendas/t1')))
+    const daTurma = (banco, conta) => getDocs(query(collection(banco, 'agendas'), where('contas', 'array-contains', conta)))
+    const achadas = await assertSucceeds(daTurma(carla(), 'carla'))
+    if (achadas.size !== 1) throw new Error(`esperava 1 agenda, veio ${achadas.size}`)
+    await assertFails(daTurma(beto(), 'carla'))
+    await assertFails(deleteDoc(doc(beto(), 'agendas/t1')))
+    await assertSucceeds(deleteDoc(doc(ana(), 'agendas/t1')))
+  })
+
+  test('quem é da turma abre a lista do dia em nome da dona e entra nela; quem não é, não', async () => {
+    await assertSucceeds(setDoc(doc(ana(), 'agendas/t1'), agendaDaAna))
+    await assertFails(setDoc(doc(beto(), 'listas/t1-20261130'), { organizador: 'ana', data: 'SEG, 30 DE NOV' }))
+    await assertFails(setDoc(doc(carla(), 'listas/t1-20261130'), { organizador: 'beto', data: 'SEG, 30 DE NOV' })) // só em nome da dona
+    await assertFails(setDoc(doc(carla(), 'listas/OUTRA'), { organizador: 'ana', data: 'SEG, 30 DE NOV' })) // só o código do dia
+    await assertSucceeds(setDoc(doc(carla(), 'listas/t1-20261130'), { organizador: 'ana', data: 'SEG, 30 DE NOV' }))
+    await assertSucceeds(setDoc(doc(carla(), 'listas/t1-20261130/confirmados/carla'), { nome: 'Carla', comConta: true, em: 1 }))
+    // a lista é da dona: ela muda e apaga; quem abriu, não
+    await assertFails(updateDoc(doc(carla(), 'listas/t1-20261130'), { data: 'outra' }))
+    await assertSucceeds(setDoc(doc(ana(), 'listas/t1-20261130'), { organizador: 'ana', data: 'SEG, 30 DE NOV' }))
+  })
+})

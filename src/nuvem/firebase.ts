@@ -18,7 +18,7 @@ import { entrarComUmToque, prepararUmToque } from './umToque'
 import { CONTADORES_ZERADOS, PLANO_VAZIO, type Contadores, type DadosDoPlano, type Plano } from '../logic/plano'
 import type { PeladaDaCarta, TorneioDaCarta } from '../logic/carta'
 import type { JogadorDaTurma } from '../logic/turma'
-import type { BolaoDoUsuario, ParticipacaoNoTorneio, PedidoEsseSouEu, AvisoPagamento, CobrancaNuvem, ConfirmadoNaLista, Lancamento, ListaDaPelada, MesarioNoCampo, Nuvem, PeladaCompartilhada, PeladaDaTurma, PeladaNoHistorico, Perfil, TelaDoTelao, Turma } from './tipos'
+import type { BolaoDoUsuario, ParticipacaoNoTorneio, PedidoEsseSouEu, AvisoPagamento, CobrancaNuvem, ConfirmadoNaLista, Lancamento, ListaDaPelada, MesarioNoCampo, Nuvem, AgendaDaTurma, PeladaCompartilhada, PeladaDaTurma, PeladaNoHistorico, Perfil, TelaDoTelao, Turma } from './tipos'
 import type { Caixinha } from '../logic/caixinha'
 
 export const configFirebase = {
@@ -154,6 +154,20 @@ export function criarNuvemFirebase(): Nuvem {
   const timesInscritos = (codigo: string) => collection(db, 'inscricoes', codigo, 'times')
   const jogadoresInscritos = (codigo: string, time: string) => collection(db, 'inscricoes', codigo, 'times', time, 'jogadores')
   const jogadoresDaTurma = (dono: string, turma: string) => collection(db, 'usuarios', dono, 'turmas', turma, 'jogadores')
+  // agenda da turma (seção 28.4): o dia, a hora e as contas da turma, que quem é da turma lê
+  const agenda = (turma: string) => doc(db, 'agendas', turma)
+  /** Regrava a agenda da turma (só se ela tem dia e hora): as contas são as dos jogadores da turma ligados a uma conta. */
+  async function atualizarAgenda(dono: string, turma: string, horario?: { dias: number[]; hora: string }) {
+    const dados = (await getDoc(doc(turmas(dono), turma)).catch(() => null))?.data() as Omit<Turma, 'id'> | undefined
+    const dias = horario?.dias ?? dados?.dias
+    const hora = horario?.hora ?? dados?.hora
+    if (!dados || !dias?.length || !hora) return
+    const jogadores = (await getDocs(jogadoresDaTurma(dono, turma))).docs.map((d) => d.data() as JogadorDaTurma)
+    const contas = [...new Set(jogadores.flatMap((jogador) => (jogador.conta && !jogador.arquivado && jogador.conta !== dono ? [jogador.conta] : [])))].sort().slice(0, 300)
+    const nomeDoDono = auth.currentUser ? perfil(auth.currentUser).nome : null
+    const nova: Omit<AgendaDaTurma, 'turma'> = { dono, nomeDoDono, nomeDaTurma: dados.nome, dias, hora, contas }
+    await setDoc(agenda(turma), puro(nova))
+  }
   /** Acompanha uma coleção do perfil de quem está logado (refaz ao entrar/sair; vazio sem login). */
   function ouvirDoPerfil<T>(colecao: (dono: string) => ReturnType<typeof collection>, aoMudar: (itens: T[]) => void, aoErro?: (e: Error) => void) {
     let parar = () => {}
@@ -334,6 +348,9 @@ export function criarNuvemFirebase(): Nuvem {
     async criarPeladaCompartilhada(codigo, dados, chave) {
       const dono = await uid()
       const inicio = { ...dados, dono, controlador: dono, nomeDoControlador: dados.nomeDoDono, encerrada: false, atualizadaEm: Date.now() }
+      // o código do dia da turma (seção 28.4) já pode ter uma pelada de hoje que foi cancelada: a dona apaga e começa de novo
+      const antiga = await Promise.race([getDoc(peladaCompartilhada(codigo)).catch(() => null), new Promise<null>((resolver) => setTimeout(() => resolver(null), 3000))])
+      if (antiga?.exists() && antiga.data().dono === dono) await deleteDoc(peladaCompartilhada(codigo)).catch(() => null)
       // primeiro a pelada, depois a chave (a regra da chave confere o dono na pelada); sem internet, os dois sobem em ordem
       await Promise.race([setDoc(peladaCompartilhada(codigo), puro(inicio)), new Promise((resolver) => setTimeout(resolver, 4000))])
       setDoc(doc(db, 'peladas', codigo, 'privado', 'chave'), { valor: chave }).catch((erro) => console.error('Não deu para guardar a chave da pelada', erro))
@@ -811,7 +828,7 @@ export function criarNuvemFirebase(): Nuvem {
       for (const j of jogadores) {
         lote.set(doc(jogadoresDaTurma(dono, turma), j.id), { nome: j.nome, peladas: increment(1), ultimaPelada: data, ...(j.conta && { conta: j.conta }) }, { merge: true })
       }
-      void lote.commit().catch((e) => console.error('Não deu para atualizar a turma', e))
+      void lote.commit().then(() => atualizarAgenda(dono, turma)).catch((e) => console.error('Não deu para atualizar a turma', e))
     },
     async importarTurma(turma, jogadores, peladas) {
       const dono = await uid()
@@ -819,6 +836,34 @@ export function criarNuvemFirebase(): Nuvem {
       for (const { id, ...j } of jogadores) lote.set(doc(jogadoresDaTurma(dono, turma), id), puro(j))
       for (const p of peladas) lote.set(doc(historico(dono), p), { turma }, { merge: true })
       await lote.commit()
+      void atualizarAgenda(dono, turma).catch(() => null)
+    },
+    async salvarHorarioDaTurma(turma, horario, nomeDoDono) {
+      const dono = await uid()
+      await setDoc(doc(turmas(dono), turma), puro(horario), { merge: true })
+      await atualizarAgenda(dono, turma, horario)
+      if (nomeDoDono) await updateDoc(agenda(turma), { nomeDoDono }).catch(() => null)
+    },
+    ouvirAgendas(aoMudar, aoErro) {
+      let parar = () => {}
+      let conta: string | null | undefined
+      const pararAuth = onIdTokenChanged(auth, (usuario) => {
+        const agora = usuario && !usuario.isAnonymous ? usuario.uid : null
+        if (agora === conta) return
+        conta = agora
+        parar()
+        parar = () => {}
+        if (!agora) { aoMudar([]); return }
+        parar = onSnapshot(query(collection(db, 'agendas'), where('contas', 'array-contains', agora)),
+          (s) => aoMudar(s.docs.map((d) => ({ ...(d.data() as Omit<AgendaDaTurma, 'turma'>), turma: d.id }))), (erro) => aoErro?.(erro))
+      })
+      return () => { pararAuth(); parar() }
+    },
+    async abrirListaDoDia(codigo, organizador, data) {
+      await logado
+      const ref = listaDaPelada(codigo)
+      if ((await getDoc(ref).catch(() => null))?.exists()) return
+      await setDoc(ref, { organizador, data })
     },
     // ---- plano pago: o plano só o servidor grava; os contadores só sobem de 1 em 1 (regras) ----
     ouvirPlano(aparelho, aoMudar) {
@@ -891,6 +936,8 @@ export function criarNuvemFirebase(): Nuvem {
         ...(await getDocs(jogadoresDaTurma(dono, turma))).docs.map((d) => d.ref),
         ...peladas.map((p) => doc(historico(dono), p)),
         doc(turmas(dono), turma),
+        // a agenda só existe se a turma tinha dia e hora (apagar o que não existe a regra não deixa)
+        ...((await getDoc(agenda(turma)).catch(() => null))?.exists() ? [agenda(turma)] : []),
       ])
     },
 
@@ -916,7 +963,10 @@ export function criarNuvemFirebase(): Nuvem {
       const dono = u.uid
       const docs = async (q: Parameters<typeof getDocs>[0]) => (await getDocs(q)).docs.map((d) => d.ref as DocumentReference)
       const refs: DocumentReference[] = [...await docs(caixa(dono)), ...await docs(caixinhas(dono)), ...await docs(historico(dono)), ...await docs(participacoes(dono)), ...await docs(torneiosEncerrados(dono)), doc(db, 'perfis', dono)]
-      for (const t of await docs(turmas(dono))) refs.push(...await docs(jogadoresDaTurma(dono, t.id)), t)
+      for (const t of await docs(turmas(dono))) {
+        refs.push(...await docs(jogadoresDaTurma(dono, t.id)), t)
+        if ((await getDoc(agenda(t.id)).catch(() => null))?.exists()) refs.push(agenda(t.id))
+      }
       // bolão: os palpites dele nos torneios dos outros (os jogos vêm da base do torneio)
       const jogosDoTorneio = async (torneio: string) => {
         const base = await getDoc(doc(db, 'torneios', torneio)).catch(() => null)

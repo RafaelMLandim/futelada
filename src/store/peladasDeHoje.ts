@@ -1,0 +1,123 @@
+// "Peladas de hoje" (PLANO.md, seções 28.1 e 28.4): o que quem é da turma vê na parte Pelada do app, sem link.
+// No dia da pelada (pela agenda da turma), a lista aberta com "Vou jogar", antes mesmo de o organizador abrir a pelada;
+// depois do primeiro apito, o jogo ao vivo. Turma sem dia e hora: só aparece quando o organizador começa a pelada.
+
+import { useEffect, useMemo, useState } from 'react'
+import { todosOsJogadores } from '../logic'
+import { codigoDoDia, ehDiaDePelada, textoDaHora, type Horario } from '../logic/agenda'
+import { obterNuvem } from '../nuvem'
+import type { AgendaDaTurma, ConfirmadoNaLista, PeladaCompartilhada } from '../nuvem/tipos'
+import { usePeladasDaTurma } from './compartilhamento'
+import { useConta } from './conta'
+import { completarEstado } from './migracao'
+
+export type PeladaDeHoje = {
+  codigo: string
+  nome: string // o nome da turma
+  horario: Horario | null // null = turma sem dia e hora (só aparece depois que o organizador começa)
+  organizador: string
+  nomeDoDono: string | null
+  aoVivo: PeladaCompartilhada | null // a pelada na nuvem (null = o organizador ainda não começou)
+  comecou: boolean // já teve apito (o jogo está rolando ou já rolou)
+  confirmados: number
+  euConfirmado: boolean
+  noControle: boolean // o dono passou o controle para esta conta
+}
+
+/** A pelada já teve apito. */
+export const peladaComecou = (pelada: PeladaCompartilhada | null) => !!pelada && (!!pelada.app.estado.emCampo || pelada.app.estado.historico.length > 0)
+
+/** As peladas de hoje desta conta (null = carregando). */
+export function usePeladasDeHoje(): PeladaDeHoje[] | null {
+  const conta = useConta()
+  const eu = conta.perfil?.uid ?? null
+  const aoVivo = usePeladasDaTurma()
+  const [agendas, setAgendas] = useState<AgendaDaTurma[] | null>(null)
+  // a data muda à meia-noite: confere de minuto em minuto
+  const [agora, setAgora] = useState(() => new Date())
+  useEffect(() => {
+    const relogio = window.setInterval(() => setAgora(new Date()), 60_000)
+    return () => clearInterval(relogio)
+  }, [])
+  useEffect(() => {
+    let parar = () => {}
+    let vivo = true
+    void obterNuvem().then((nuvem) => {
+      if (!nuvem) { setAgendas([]); return }
+      if (vivo) parar = nuvem.ouvirAgendas(setAgendas, () => setAgendas([]))
+    })
+    return () => { vivo = false; parar() }
+  }, [])
+
+  // as agendas de hoje (a presença abre só no dia) e o código da lista do dia de cada uma
+  const dia = agora.toDateString()
+  const deHoje = useMemo(() => (agendas ?? [])
+    .filter((agenda) => agenda.dono !== eu && ehDiaDePelada(agenda, new Date(dia)))
+    .map((agenda) => ({ agenda, codigo: codigoDoDia(agenda.turma, new Date(dia)) })), [agendas, eu, dia])
+  const codigos = deHoje.map((item) => item.codigo).join(',')
+
+  // de cada pelada de hoje: quem confirmou e a pelada na nuvem (se o organizador já começou)
+  const [listas, setListas] = useState<Record<string, ConfirmadoNaLista[]>>({})
+  const [peladas, setPeladas] = useState<Record<string, PeladaCompartilhada | null>>({})
+  useEffect(() => {
+    if (!codigos) return
+    const paradas: (() => void)[] = []
+    let vivo = true
+    void obterNuvem().then((nuvem) => {
+      if (!nuvem || !vivo) return
+      for (const codigo of codigos.split(',')) {
+        paradas.push(
+          nuvem.ouvirLista(codigo, (_dados, confirmados) => setListas((antes) => ({ ...antes, [codigo]: confirmados })), () => null),
+          nuvem.ouvirPeladaCompartilhada(codigo, (pelada) => setPeladas((antes) => ({ ...antes, [codigo]: pelada })), () => null),
+        )
+      }
+    })
+    return () => { vivo = false; paradas.forEach((parar) => parar()) }
+  }, [codigos])
+
+  if (agendas === null || aoVivo === null) return null
+  const daAgenda: PeladaDeHoje[] = deHoje.flatMap(({ agenda, codigo }) => {
+    const pelada = peladas[codigo] ?? null
+    if (pelada?.encerrada) return [] // acabou: sai da lista
+    const confirmados = listas[codigo] ?? []
+    return [{
+      codigo, nome: agenda.nomeDaTurma, horario: { dias: agenda.dias, hora: agenda.hora }, organizador: agenda.dono,
+      nomeDoDono: pelada?.nomeDoDono ?? agenda.nomeDoDono, aoVivo: pelada, comecou: peladaComecou(pelada),
+      confirmados: confirmados.length, euConfirmado: !!eu && confirmados.some((item) => item.id === eu),
+      noControle: !!eu && pelada?.controlador === eu,
+    }]
+  })
+  // as peladas ao vivo de turmas sem dia e hora (ou de outro dia): como antes, só depois que o organizador começa
+  const jaTem = new Set(daAgenda.map((item) => item.codigo))
+  const soAoVivo: PeladaDeHoje[] = aoVivo.filter((pelada) => !jaTem.has(pelada.codigo)).map((pelada) => ({
+    codigo: pelada.codigo, nome: pelada.nomeDaTurma ?? 'Pelada', horario: null, organizador: pelada.dono, nomeDoDono: pelada.nomeDoDono,
+    aoVivo: pelada, comecou: peladaComecou(pelada), confirmados: 0, euConfirmado: false, noControle: !!eu && pelada.controlador === eu,
+  }))
+  // ao vivo primeiro, depois as listas abertas
+  return [...daAgenda, ...soAoVivo].sort((a, b) => Number(b.comecou) - Number(a.comecou))
+}
+
+/** O que está acontecendo no jogo agora: a partida rolando (com o placar) ou o intervalo entre os jogos. */
+function situacaoDoJogo(pelada: PeladaCompartilhada): string {
+  const estado = completarEstado(pelada.app.estado)
+  const jogadores = todosOsJogadores(estado).length
+  const jogos = estado.historico.length
+  // o placar primeiro ("1 × 0 · Time 1 x Time 2"): número de time colado no placar confunde
+  if (estado.emCampo) return `${jogos + 1}º jogo · ${estado.placar[0]} × ${estado.placar[1]} · Time ${estado.emCampo.A.numero} x Time ${estado.emCampo.B.numero}`
+  if (jogos > 0) return `Entre os jogos · ${jogos} ${jogos === 1 ? 'jogo' : 'jogos'} · ${jogadores} na lista`
+  return `Montando a lista · ${jogadores} ${jogadores === 1 ? 'jogador' : 'jogadores'}`
+}
+
+/** A linha de baixo e o botão de cada pelada. */
+export function resumoDaPeladaDeHoje(pelada: PeladaDeHoje): { detalhe: string; acao: string } {
+  const hora = pelada.horario ? `${textoDaHora(pelada.horario.hora)} · ` : ''
+  if (pelada.noControle) return { detalhe: `Você está no controle${pelada.aoVivo ? ` · ${situacaoDoJogo(pelada.aoVivo)}` : ''}`, acao: 'Marcar' }
+  if (pelada.comecou && pelada.aoVivo) return { detalhe: `● Ao vivo · ${situacaoDoJogo(pelada.aoVivo)}`, acao: 'Assistir' }
+  // turma sem dia e hora: só aparece depois que o organizador começa (sem a contagem de confirmados)
+  if (!pelada.horario && pelada.aoVivo) return { detalhe: situacaoDoJogo(pelada.aoVivo), acao: 'Abrir' }
+  const quantos = `${pelada.confirmados} ${pelada.confirmados === 1 ? 'confirmado' : 'confirmados'}`
+  return pelada.euConfirmado
+    ? { detalhe: `Hoje · ${hora}${quantos} · ✓ você vai`, acao: 'Ver lista' }
+    : { detalhe: `Hoje · ${hora}${quantos}`, acao: 'Vou jogar' }
+}
+

@@ -69,8 +69,13 @@ export type ParticipacaoNoTorneio = { id: string; torneio: string | null; nomeDo
 export type Perfil = { uid: string; nome: string | null; email: string | null; foto: string | null; anonimo: boolean; comSenha?: boolean; comApple?: boolean }
 /** Lançamento do caixa da pelada (fica no perfil de quem fez login). */
 export type Lancamento = { id: string; tipo: 'entrada' | 'saida'; valor: number; descricao: string; data: number; turma?: string | null; caixinha?: string; jogador?: string }
-/** Turma ("Pelada de terça"): os jogadores de sempre de uma pelada. */
-export type Turma = { id: string; nome: string; criadaEm: number }
+/** Turma ("Pelada de terça"): os jogadores de sempre de uma pelada. `dias` e `hora`: quando ela acontece (seção 28.4). */
+export type Turma = { id: string; nome: string; criadaEm: number; dias?: number[]; hora?: string }
+/**
+ * Agenda da turma (PLANO.md, seção 28.4): o que quem é da turma vê sem ser o dono (o dia, a hora e quem é da turma).
+ * O dono grava; quem está em `contas` lê. `turma` = o id da turma (o id do documento).
+ */
+export type AgendaDaTurma = { turma: string; dono: string; nomeDoDono: string | null; nomeDaTurma: string; dias: number[]; hora: string; contas: string[] }
 
 /** Pelada encerrada no histórico (fica no perfil de quem fez login). */
 export type PeladaNoHistorico = PeladaGuardada & { id: string }
@@ -139,6 +144,12 @@ export interface Nuvem {
   assumirControleDaPelada(codigo: string, chave: string | null, nome: string | null): Promise<boolean>
   /** Acompanha a pelada ao vivo (null = o código não existe). Não precisa de login (conta anônima). */
   ouvirPeladaCompartilhada(codigo: string, aoMudar: (dados: PeladaCompartilhada | null) => void, aoErro?: (erro: Error) => void): () => void
+  /** Dono: grava o dia e a hora da turma e a agenda (com as contas da turma) que a turma vê. */
+  salvarHorarioDaTurma(turma: string, horario: { dias: number[]; hora: string }, nomeDoDono: string | null): Promise<void>
+  /** As agendas das turmas em que a conta logada está (vazio sem login). */
+  ouvirAgendas(aoMudar: (agendas: AgendaDaTurma[]) => void, aoErro?: (erro: Error) => void): () => void
+  /** A lista do dia (código fixo, turma + data): quem é da turma cria, em nome do dono, para entrar nela. */
+  abrirListaDoDia(codigo: string, organizador: string, data: string): Promise<void>
   /** O dono passa o controle para uma conta escolhida (só quem está nas `contas`; PLANO.md, seção 28.3). false = não deu. */
   passarControleDaPelada(codigo: string, conta: string, nome: string): Promise<boolean>
   /** O dono diz qual é a turma e quem pode ver a pelada na parte Pelada do app (PLANO.md, seção 28). */

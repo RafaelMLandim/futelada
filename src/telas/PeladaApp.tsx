@@ -2,7 +2,10 @@ import { useContext, useEffect, useState } from 'react'
 import { FaixaDaBateria, VoltarAoInicio } from '../components/navegacao'
 import { nuvemDisponivel, obterNuvem } from '../nuvem'
 import type { PeladaCompartilhada } from '../nuvem/tipos'
-import { Compartilhamento, useCompartilhamento, usePeladasDaTurma } from '../store/compartilhamento'
+import { Compartilhamento, useCompartilhamento } from '../store/compartilhamento'
+import { usePeladasDeHoje, type PeladaDeHoje } from '../store/peladasDeHoje'
+import { codigoDoDia, ehDiaDePelada, temHorario } from '../logic/agenda'
+import { LinkDaPelada } from './LinkDaPelada'
 import { PeladasEmAndamento } from '../components/PeladasEmAndamento'
 import { useConta } from '../store/conta'
 import { useTurmas } from '../store/turmas'
@@ -11,7 +14,7 @@ import { QualPeladaHoje } from '../components/QualPeladaHoje'
 import { dataHoje } from '../utils/formatar'
 import { guardarPeladaEncerrada, peladaEncerrada } from '../store/encerramento'
 import { completarEstado } from '../store/migracao'
-import { AcompanharPelada, Faixa, PeladaAoVivo } from './PeladaAoVivo'
+import { Faixa, PeladaAoVivo } from './PeladaAoVivo'
 import { AjudarPelada } from './AjudarPelada'
 import { PeladaEncerrada } from './PeladaEncerrada'
 import { useConfirmar } from '../utils/confirmacao'
@@ -47,9 +50,14 @@ export function PeladaApp() {
   if (app.iniciada && turmaEscolhida) setTurmaEscolhida(false) // a próxima pelada escolhe de novo
   const [aba, setAba] = useState<Aba>(emJogo ? 'jogo' : 'lista')
   const bateriaFraca = useBateriaFraca() // 15% ou menos e fora da tomada: faixa vermelha para passar o controle
-  // peladas da turma rolando agora (PLANO.md, seção 28): quem ainda não começou a sua pode assistir
-  const peladasDaTurma = usePeladasDaTurma()
-  const [assistindo, setAssistindo] = useState<string | null>(null)
+  // peladas de hoje da turma (PLANO.md, seções 28.1 e 28.4): entrar na lista, assistir ou marcar, sem link
+  const peladasDeHoje = usePeladasDeHoje()
+  const [abertaDeHoje, setAbertaDeHoje] = useState<{ codigo: string; marcar: boolean } | null>(null)
+  const abrirDeHoje = async (escolhida: PeladaDeHoje) => {
+    // antes do organizador começar, a lista do dia ainda pode não existir: quem é da turma abre (em nome do dono)
+    if (!escolhida.aoVivo) await obterNuvem().then((nuvem) => nuvem?.abrirListaDoDia(escolhida.codigo, escolhida.organizador, dataHoje())).catch(() => null)
+    setAbertaDeHoje({ codigo: escolhida.codigo, marcar: escolhida.noControle })
+  }
 
   // Quem ajudou encerrou a pelada: o celular do dono guarda sozinho no histórico dele (só ele grava na
   // própria conta) e fecha a pelada; fica o resultado final na tela até ele fechar.
@@ -92,11 +100,11 @@ export function PeladaApp() {
     return <PeladaEncerrada dados={encerradaPorOutro} aviso={`${quem} encerrou${conta.logado ? ' · guardada no seu histórico' : ''}`} aoFechar={fechar} />
   }
 
-  // da turma: só assiste; se o dono passou o controle para esta conta, marca (PLANO.md, seção 28.3)
-  if (assistindo && !app.iniciada) {
-    const voltar = () => setAssistindo(null)
-    const passadaParaMim = peladasDaTurma?.some((item) => item.codigo === assistindo && item.controlador === conta.perfil?.uid)
-    return passadaParaMim ? <AjudarPelada codigo={assistindo} chave="" aoVoltar={voltar} /> : <AcompanharPelada codigo={assistindo} aoVoltar={voltar} />
+  // da turma: o link da pelada dentro do app (presença, ao vivo, pagar); com o controle passado para esta conta, marca (seção 28.3)
+  if (abertaDeHoje && !app.iniciada) {
+    const voltar = () => setAbertaDeHoje(null)
+    const passadaParaMim = abertaDeHoje.marcar || !!peladasDeHoje?.some((item) => item.codigo === abertaDeHoje.codigo && item.noControle)
+    return passadaParaMim ? <AjudarPelada codigo={abertaDeHoje.codigo} chave="" aoVoltar={voltar} /> : <LinkDaPelada codigo={abertaDeHoje.codigo} aoVoltar={voltar} />
   }
 
   // Criando a pelada: primeiro a turma (obrigatória, escolhida de propósito), depois os ajustes, depois a lista
@@ -107,7 +115,7 @@ export function PeladaApp() {
         <div className="scr">
           <Barra titulo="Nova pelada" sub={dataHoje()} />
           <div className="conteudo">
-            <PeladasEmAndamento peladas={peladasDaTurma} eu={conta.perfil?.uid ?? null} aoAssistir={setAssistindo} />
+            <PeladasEmAndamento peladas={peladasDeHoje} aoAbrir={(escolhida) => void abrirDeHoje(escolhida)} />
             <section className="panel">
               <div className="ph">Qual pelada é hoje?{(turmas?.length ?? 0) > 1 && <span className="sub">escolha uma</span>}</div>
               <QualPeladaHoje podeRemover aoEscolher={(turma, criadaAgora) => {
@@ -121,7 +129,19 @@ export function PeladaApp() {
         </div>
       )
     }
-    return <Config pelada={pelada} onCancelar={cancelar} onPronto={() => { pelada.iniciar(); setAba('lista') }} />
+    // dia de pelada da turma: a lista é a do dia (código fixo), onde quem é da turma já pode ter confirmado pelo app
+    const comecar = () => {
+      const turmaDaPelada = turmas?.find((turma) => turma.id === app.estado.config.turma)
+      const agora = new Date()
+      if (turmaDaPelada && temHorario(turmaDaPelada) && ehDiaDePelada(turmaDaPelada, agora) && !app.estado.listaDaPelada && conta.perfil) {
+        const codigo = codigoDoDia(turmaDaPelada.id, agora)
+        pelada.aplicar((estado) => ({ ...estado, listaDaPelada: codigo }))
+        void obterNuvem().then((nuvem) => nuvem?.abrirListaDoDia(codigo, conta.perfil!.uid, dataHoje())).catch(() => null)
+      }
+      pelada.iniciar()
+      setAba('lista')
+    }
+    return <Config pelada={pelada} onCancelar={cancelar} onPronto={comecar} />
   }
 
   // Pelada compartilhada com outra pessoa no controle: este celular só acompanha (e retoma quando quiser)

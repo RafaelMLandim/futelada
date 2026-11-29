@@ -1454,3 +1454,28 @@ Decidido: a carta do torneio fica **separada** da pelada; quem foi digitado pelo
   - o jogador vê "Marcar" e marca um gol;
   - o dono vê o gol e retoma;
   - o celular do jogador volta a só acompanhar.
+
+### 28.4 Dia e hora da turma e a lista do dia pelo app (29/11)
+- **Por quê:** quem é da turma via a pelada só depois que o organizador começava no app, e precisava do link para entrar na lista.
+- **Dia e hora são da turma** ("toda segunda, 20h"):
+  - Pode ter **mais de um dia** com a mesma hora (segunda e quinta), para não separar ranking e histórico.
+  - Escolhidos ao criar a turma. As turmas antigas pedem uma vez, em "Qual pelada é hoje?", que também tem "Mudar o dia ou a hora".
+- **`agendas/{turma}`:** `{ dono, nomeDoDono, nomeDaTurma, dias, hora, contas }`.
+  - O dono grava ao salvar o horário e a cada pelada registrada na turma.
+  - `contas` são os jogadores da turma ligados a uma conta.
+  - Quem está em `contas` lê e lista só pelas próprias contas. Anônimo não.
+- **A lista do dia tem código fixo:** `turma-aaaammdd`.
+  - Quem é da turma pode criar essa lista em nome do dono (a regra confere a agenda) e entrar nela.
+  - Quando o organizador toca em "Montar lista" no dia, a pelada usa esse mesmo código, e os confirmados já estão lá.
+  - O ao vivo e o link do grupo também usam esse código.
+- **A presença abre só no dia.** Na parte Pelada e no início aparece **"Peladas de hoje"**:
+  - antes do apito: "Hoje · 20h · 8 confirmados", com "Vou jogar" ou "Ver lista" (✓ você vai);
+  - depois do apito: "● Ao vivo", com Assistir, ou Marcar para quem recebeu o controle;
+  - encerrada: some.
+  - Tocar abre o link da pelada dentro do app (Presença, Ao vivo, Pagar) com "← Voltar".
+  - Turma sem dia e hora continua como em 28.1: aparece só depois que o organizador começa.
+- **Cancelou e começou de novo no mesmo dia:** a dona apaga a pelada encerrada daquele código e cria de novo.
+- **Testes:**
+  - `agenda.test.ts`;
+  - regras em `testes-regras/isolamento.mjs` (agenda e lista do dia);
+  - e2e no emulador.

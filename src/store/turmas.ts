@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { jogaramNaPelada, turmaDoHistorico, type JogadorDaTurma } from '../logic'
+import type { Horario } from '../logic/agenda'
 import { obterNuvem } from '../nuvem'
 import type { PeladaNoHistorico, Turma } from '../nuvem/tipos'
 import type { Estado } from '../types/pelada'
@@ -24,7 +25,10 @@ export function useTurmas() {
   }, [])
   const criar = useCallback(async (nome: string) => (await obterNuvem())!.criarTurma(nome.trim()), [])
   const remover = useCallback(async (turma: string, peladas: string[]) => (await obterNuvem())?.removerTurma(turma, peladas), [])
-  return { turmas, criar, remover }
+  /** Dia e hora da turma (seção 28.4): grava na turma e na agenda que a turma vê. */
+  const salvarHorario = useCallback(async (turma: string, horario: Horario, nomeDoDono: string | null) =>
+    (await obterNuvem())?.salvarHorarioDaTurma(turma, horario, nomeDoDono), [])
+  return { turmas, criar, remover, salvarHorario }
 }
 
 /** Jogadores de uma turma (vazio sem turma). */
