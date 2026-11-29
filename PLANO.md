@@ -1504,9 +1504,10 @@ Decidido: a carta do torneio fica **separada** da pelada; quem foi digitado pelo
      - As turmas em que ela joga aparecem com Vou jogar, Ver lista, Assistir ou Marcar.
   2. **Próximas peladas:** as suas ("Sua") e as das turmas em que joga ("de Fulano"). Só informação.
   3. **Peladas que organizo:** cada turma com dias, hora e quantas peladas, e o botão **Editar** (ou "Definir dia" na turma sem horário).
-     - Embaixo: **Nova turma** e **Começar fora do dia ▸**, para uma pelada extra fora da agenda, escolhendo a turma.
+     - Na turma que não joga hoje: **Jogar hoje →** (amarelo, no padrão do app), uma pelada extra fora da agenda que vai para o mesmo histórico. Na turma que joga hoje: "É hoje ↑", porque o Começar dela fica em "Peladas de hoje". O editar é um botão de ícone (lápis).
+     - Embaixo: uma linha explicando o "Jogar hoje" e o **Nova turma**. O antigo link azul "Começar fora do dia ▸" saiu: o nome confundia e o azul fugia do padrão do app.
 - **Quem não organiza nenhuma turma** vê só um link discreto: **"+ Organizar uma pelada"**. Ele abre o formulário da primeira turma, com "Criar e começar". Antes, o formulário de criar turma aparecia para todo jogador e já fez alguém criar turma sem querer no teste.
 - **Remover a turma** saiu de perto de "Nova turma" e foi para dentro do Editar ("Remover esta turma"). Continua pedindo para digitar o nome, porque apaga o histórico da turma.
 - **Testado no emulador:**
-  - **organizador:** Começar (hoje), Editar com Remover dentro, "Começar fora do dia" com as duas turmas;
+  - **organizador:** Começar (hoje), Editar com Remover dentro, Jogar hoje na turma de outro dia;
   - **jogador sem turma:** hoje, próximas e "+ Organizar uma pelada".
