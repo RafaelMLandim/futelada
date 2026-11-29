@@ -1505,11 +1505,11 @@ Decidido: a carta do torneio fica **separada** da pelada; quem foi digitado pelo
   2. **Próximas peladas:** as suas ("Sua") e as das turmas em que joga ("de Fulano"). Só informação.
   3. **Peladas que organizo:** cada turma com dias, hora e quantas peladas, e o botão **Editar** (ou "Definir dia" na turma sem horário).
      - Cada turma tem os **três pontinhos (⋮)**, no mesmo padrão das opções do jogador na Lista. Eles abrem uma janela com o nome e o horário e as ações:
-       - **Jogar hoje**, sempre. A explicação embaixo muda: fora do dia, "uma pelada extra, fora dos dias da turma; vai para o mesmo histórico"; no dia, "é o mesmo Começar de Peladas de hoje".
-       - **Editar** (nome, dias, hora e, dentro dele, Remover), lado a lado com o Jogar hoje (como as opções do jogador na Lista).
+       - No dia da turma, **Começar** (o mesmo de "Peladas de hoje"). Nos outros dias, **Jogar hoje**, com a explicação "Hoje não é dia dela: começa uma pelada extra, que vai para o mesmo histórico".
+       - **Editar** (nome, dias, hora e, dentro dele, Remover), lado a lado com o Começar ou o Jogar hoje (como as opções do jogador na Lista).
      - Embaixo, só o **Nova turma**. O antigo link azul "Começar fora do dia ▸" saiu: o nome confundia e o azul fugia do padrão do app.
 - **Quem não organiza nenhuma turma** vê só um link discreto: **"+ Organizar uma pelada"**. Ele abre o formulário da primeira turma, com "Criar e começar". Antes, o formulário de criar turma aparecia para todo jogador e já fez alguém criar turma sem querer no teste.
 - **Remover a turma** saiu de perto de "Nova turma" e foi para dentro do Editar ("Remover esta turma"). Continua pedindo para digitar o nome, porque apaga o histórico da turma.
 - **Testado no emulador:**
-  - **organizador:** Começar (hoje), Editar com Remover dentro, Jogar hoje na turma de outro dia;
+  - **organizador:** Começar (hoje), Editar com Remover dentro, Jogar hoje (pelada extra) na turma de outro dia;
   - **jogador sem turma:** hoje, próximas e "+ Organizar uma pelada".
