@@ -48,7 +48,8 @@ const codigoDoBolao = new URLSearchParams(location.search).get('bolao')?.toUpper
 const codigoDePagamento = new URLSearchParams(location.search).get('pagar')
 // link da pelada (?pelada=CÓDIGO): um link só no grupo — entrar na lista, ver o jogo ao vivo e pagar, sem login
 // e sem precisar do app (PLANO.md, seções 17.2, 16 e 28.2)
-const codigoDaPelada = new URLSearchParams(location.search).get('pelada')
+// ?lista= e ?ver= são os links antigos: o app 1.0.26 (na loja) ainda cria; abrem a mesma tela, com o mesmo código
+const codigoDaPelada = ['pelada', 'lista', 'ver'].map((nome) => new URLSearchParams(location.search).get(nome)).find(Boolean) ?? null
 // link de inscrição do torneio (?inscricao=CÓDIGO, com &time=ID no link do time): o capitão inscreve o time e os
 // jogadores entram nele, sem precisar do app (PLANO.md, seção 22)
 const codigoDaInscricao = new URLSearchParams(location.search).get('inscricao')
