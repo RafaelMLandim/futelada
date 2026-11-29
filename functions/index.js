@@ -232,12 +232,20 @@ export const pedirSenhaNova = onCall({ secrets: [SENHA_DO_ZOHO] }, async (req) =
   } catch (erro) {
     // sem conta com esse e-mail: a resposta é a mesma (não conta quem tem conta)
     if (erro?.code === 'auth/user-not-found' || erro?.code === 'auth/email-not-found') return { ok: true }
+    // o próprio Firebase limita os links por e-mail (muitos pedidos seguidos): responde igual, sem mandar outro
+    if (String(erro?.message ?? '').includes('RESET_PASSWORD_EXCEED_LIMIT') || JSON.stringify(erro?.cause ?? '').includes('RESET_PASSWORD_EXCEED_LIMIT')) {
+      logger.warn('pedido de senha nova barrado pelo limite do Firebase')
+      return { ok: true }
+    }
     throw erro
   }
   // a página do link em português
   link = /[?&]lang=/.test(link) ? link.replace(/([?&]lang=)[^&]*/, '$1pt-BR') : `${link}&lang=pt-BR`
   const mensagem = montarEmail(email, link)
-  const correio = nodemailer.createTransport({ host: 'smtp.zoho.com', port: 465, secure: true, auth: { user: REMETENTE, pass: SENHA_DO_ZOHO.value().trim() } })
+  // a senha colada no terminal pode vir com os marcadores invisíveis de "colar" (ESC[200~ … ESC[201~) e espaços: tira tudo isso
+  const senha = SENHA_DO_ZOHO.value().replace(/\x1b\[20[01]~/g, '').replace(/[^\x21-\x7e]/g, '')
+  // smtp.zoho.com: é o que o Firebase usa com a mesma senha e funciona (o smtppro.zoho.com recusou)
+  const correio = nodemailer.createTransport({ host: 'smtp.zoho.com', port: 465, secure: true, auth: { user: REMETENTE, pass: senha } })
   await correio.sendMail({ from: `"Dois ou Dez" <${REMETENTE}>`, to: email, subject: mensagem.assunto, html: mensagem.html, text: mensagem.texto })
   return { ok: true }
 })
