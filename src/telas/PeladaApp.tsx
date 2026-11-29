@@ -12,6 +12,7 @@ import { dataHoje } from '../utils/formatar'
 import { guardarPeladaEncerrada, peladaEncerrada } from '../store/encerramento'
 import { completarEstado } from '../store/migracao'
 import { AcompanharPelada, Faixa, PeladaAoVivo } from './PeladaAoVivo'
+import { AjudarPelada } from './AjudarPelada'
 import { PeladaEncerrada } from './PeladaEncerrada'
 import { useConfirmar } from '../utils/confirmacao'
 import { Icone, type NomeIcone } from '../components/Icone'
@@ -91,7 +92,12 @@ export function PeladaApp() {
     return <PeladaEncerrada dados={encerradaPorOutro} aviso={`${quem} encerrou${conta.logado ? ' · guardada no seu histórico' : ''}`} aoFechar={fechar} />
   }
 
-  if (assistindo && !app.iniciada) return <AcompanharPelada codigo={assistindo} aoVoltar={() => setAssistindo(null)} />
+  // da turma: só assiste; se o dono passou o controle para esta conta, marca (PLANO.md, seção 28.3)
+  if (assistindo && !app.iniciada) {
+    const voltar = () => setAssistindo(null)
+    const passadaParaMim = peladasDaTurma?.some((item) => item.codigo === assistindo && item.controlador === conta.perfil?.uid)
+    return passadaParaMim ? <AjudarPelada codigo={assistindo} chave="" aoVoltar={voltar} /> : <AcompanharPelada codigo={assistindo} aoVoltar={voltar} />
+  }
 
   // Criando a pelada: primeiro a turma (obrigatória, escolhida de propósito), depois os ajustes, depois a lista
   if (!app.iniciada) {
@@ -101,7 +107,7 @@ export function PeladaApp() {
         <div className="scr">
           <Barra titulo="Nova pelada" sub={dataHoje()} />
           <div className="conteudo">
-            <PeladasEmAndamento peladas={peladasDaTurma} aoAssistir={setAssistindo} />
+            <PeladasEmAndamento peladas={peladasDaTurma} eu={conta.perfil?.uid ?? null} aoAssistir={setAssistindo} />
             <section className="panel">
               <div className="ph">Qual pelada é hoje?{(turmas?.length ?? 0) > 1 && <span className="sub">escolha uma</span>}</div>
               <QualPeladaHoje podeRemover aoEscolher={(turma, criadaAgora) => {

@@ -18,12 +18,15 @@ function situacaoDaPelada(pelada: PeladaDaTurma): string {
 }
 
 /** O painel com as peladas da turma rolando agora (nada, se não tem nenhuma). */
-export function PeladasEmAndamento({ peladas, aoAssistir }: { peladas: PeladaDaTurma[] | null; aoAssistir: (codigo: string) => void }) {
+/** `eu`: a conta deste celular (a pelada que o dono passou para ela aparece com "Marcar"). */
+export function PeladasEmAndamento({ peladas, eu, aoAssistir }: { peladas: PeladaDaTurma[] | null; eu: string | null; aoAssistir: (codigo: string) => void }) {
   if (!peladas?.length) return null
   return (
     <section className="panel">
       <div className="ph"><span className="row" style={{ gap: 8 }}><span aria-hidden="true" style={{ color: 'var(--vermelho)' }}>●</span>Peladas em andamento</span></div>
-      {peladas.map((pelada) => (
+      {peladas.map((pelada) => {
+        const noControle = !!eu && pelada.controlador === eu
+        return (
         <button key={pelada.codigo} className="tr" onClick={() => aoAssistir(pelada.codigo)}
           style={{ width: '100%', border: 0, minHeight: 60, padding: '8px 12px', textAlign: 'left', cursor: 'pointer', font: 'inherit', color: 'var(--navy)' }}>
           <Icone nome="bola" tamanho={24} />
@@ -32,12 +35,14 @@ export function PeladasEmAndamento({ peladas, aoAssistir }: { peladas: PeladaDaT
               {pelada.nomeDaTurma ?? 'Pelada'}
             </span>
             <span className="mut" style={{ display: 'block', fontSize: 13 }}>
+              {noControle && <b style={{ color: 'var(--verde)' }}>Você está no controle · </b>}
               {situacaoDaPelada(pelada)}{pelada.nomeDoDono ? ` · de ${pelada.nomeDoDono}` : ''}
             </span>
           </span>
-          <span className="tag t-y" style={{ height: 30, fontSize: 16, flex: 'none' }}>Assistir →</span>
+          <span className="tag t-y" style={{ height: 30, fontSize: 16, flex: 'none' }}>{noControle ? 'Marcar' : 'Assistir'} →</span>
         </button>
-      ))}
+        )
+      })}
     </section>
   )
 }

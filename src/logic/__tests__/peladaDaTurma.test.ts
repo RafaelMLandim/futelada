@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { adicionarJogador, chegouGoleiro, novoJogador } from '..'
-import { contasQueVeem, PELADA_PARADA_MS, peladasRolando } from '../peladaDaTurma'
+import { contasQueVeem, PELADA_PARADA_MS, peladasRolando, pessoasDaPelada } from '../peladaDaTurma'
 import { sessao } from './utils'
 
 describe('pelada em andamento para a turma (PLANO.md, seção 28)', () => {
@@ -14,8 +14,17 @@ describe('pelada em andamento para a turma (PLANO.md, seção 28)', () => {
   it('vê quem é da turma com conta, quem está na pelada com conta e quem confirmou pelo link; sem o dono e sem repetir', () => {
     let estado = adicionarJogador(sessao(['Zé']), { ...novoJogador('Duda'), conta: 'conta-duda' })
     estado = chegouGoleiro(estado, 'TAFFAREL', 'conta-taffarel')
-    expect(contasQueVeem(estado, turma, ['conta-eva', 'conta-ana', 'conta-dono'], 'conta-dono'))
+    const confirmados = [{ conta: 'conta-eva', nome: 'Eva' }, { conta: 'conta-ana', nome: 'Ana' }, { conta: 'conta-dono', nome: 'Dono' }]
+    expect(contasQueVeem(estado, turma, confirmados, 'conta-dono'))
       .toEqual(['conta-ana', 'conta-duda', 'conta-eva', 'conta-taffarel'])
+    // para passar o controle: com o nome, quem está hoje primeiro (Ana confirmou hoje; ninguém só da turma sobra)
+    expect(pessoasDaPelada(estado, turma, confirmados, 'conta-dono')).toEqual([
+      { conta: 'conta-ana', nome: 'Ana', hoje: true },
+      { conta: 'conta-duda', nome: 'Duda', hoje: true },
+      { conta: 'conta-eva', nome: 'Eva', hoje: true },
+      { conta: 'conta-taffarel', nome: 'TAFFAREL', hoje: true },
+    ])
+    expect(pessoasDaPelada(sessao(['Zé']), turma, [], 'conta-dono')).toEqual([{ conta: 'conta-ana', nome: 'Ana', hoje: false }])
   })
 
   it('rolando: sem as encerradas, as paradas há 12 horas e as da própria conta; a mais recente primeiro', () => {

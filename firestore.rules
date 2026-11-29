@@ -192,6 +192,10 @@ service cloud.firestore {
         || (request.resource.data.controlador == request.auth.uid
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['controlador', 'nomeDoControlador'])
             && (resource.data.dono == request.auth.uid || (comConta() && chaveConfere())))
+        // o dono passa o controle para alguém escolhido (PLANO.md, seção 28.3): só para quem está nas contas da pelada
+        || (resource.data.dono == request.auth.uid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['controlador', 'nomeDoControlador'])
+            && request.resource.data.controlador in resource.data.contas)
         // só o dono diz qual é a turma e quem pode ver a pelada no app (até 300 contas)
         || (resource.data.dono == request.auth.uid
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['turma', 'nomeDaTurma', 'contas'])

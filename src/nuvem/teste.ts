@@ -219,6 +219,7 @@ export function criarNuvemDeTeste(servidor: string): Nuvem {
     },
     // a nuvem de teste não tem contas: ninguém vê a pelada da turma sem o link
     async mostrarParaATurma() {},
+    async passarControleDaPelada() { return false },
     ouvirPeladasDaTurma(aoMudar) { aoMudar([]); return () => {} },
     ouvirPeladaCompartilhada(codigo, aoMudar, aoErro) {
       const fonte = new EventSource(url('pelada-ouvir', codigo))

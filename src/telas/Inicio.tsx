@@ -55,6 +55,7 @@ export function Inicio({ onPelada, onTorneio, onCaixa, onHistorico, onPerfil, on
             acao={conta.logado ? 'Ver' : 'Entrar'} />
           <Opcao icone="bola" titulo="Pelada do dia" onClick={onPelada}
             detalhe={pelada?.iniciada ? `Em andamento · ${partidas} ${partidas === 1 ? 'partida jogada' : 'partidas jogadas'}`
+              : aoVivo && aoVivo.controlador === conta.perfil?.uid ? <><span style={{ color: 'var(--verde)' }}>●</span> Você está no controle da {aoVivo.nomeDaTurma ?? 'pelada da turma'}</>
               : aoVivo ? <><span style={{ color: 'var(--vermelho)' }}>●</span> {aoVivo.nomeDaTurma ?? 'Pelada da turma'} ao vivo · assista ou comece a sua</>
                 : (gratis ?? 'Lista de chegada e rodízio de times')}
             acao={pelada?.iniciada ? 'Continuar' : aoVivo ? 'Abrir' : 'Começar'} />

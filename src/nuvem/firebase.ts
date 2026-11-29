@@ -354,6 +354,16 @@ export function criarNuvemFirebase(): Nuvem {
         throw erro
       }
     },
+    async passarControleDaPelada(codigo, conta, nome) {
+      await logado
+      try {
+        await updateDoc(peladaCompartilhada(codigo), { controlador: conta, nomeDoControlador: nome })
+        return true
+      } catch (erro) {
+        if ((erro as { code?: string }).code === 'permission-denied') return false
+        throw erro
+      }
+    },
     async mostrarParaATurma(codigo, dados) {
       await logado
       updateDoc(peladaCompartilhada(codigo), puro(dados)).catch((erro) => console.error('Não deu para mostrar a pelada para a turma', erro))

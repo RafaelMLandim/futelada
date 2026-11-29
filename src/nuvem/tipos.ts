@@ -139,6 +139,8 @@ export interface Nuvem {
   assumirControleDaPelada(codigo: string, chave: string | null, nome: string | null): Promise<boolean>
   /** Acompanha a pelada ao vivo (null = o código não existe). Não precisa de login (conta anônima). */
   ouvirPeladaCompartilhada(codigo: string, aoMudar: (dados: PeladaCompartilhada | null) => void, aoErro?: (erro: Error) => void): () => void
+  /** O dono passa o controle para uma conta escolhida (só quem está nas `contas`; PLANO.md, seção 28.3). false = não deu. */
+  passarControleDaPelada(codigo: string, conta: string, nome: string): Promise<boolean>
   /** O dono diz qual é a turma e quem pode ver a pelada na parte Pelada do app (PLANO.md, seção 28). */
   mostrarParaATurma(codigo: string, dados: { turma: string | null; nomeDaTurma: string | null; contas: string[] }): Promise<void>
   /** As peladas em que a conta logada está na lista de quem pode ver (vazio sem login). */

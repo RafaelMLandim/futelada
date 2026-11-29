@@ -64,6 +64,11 @@ describe('pelada compartilhada', () => {
     await assertFails(daTurma(beto(), 'carla'))
     // anônimo não é de turma nenhuma
     await assertFails(daTurma(anonimo(), 'anonimo'))
+    // a dona passa o controle só para quem está nas contas (PLANO.md, seção 28.3)
+    await assertFails(updateDoc(doc(ana(), PELADA), { controlador: 'beto', nomeDoControlador: 'Beto' }))
+    await assertSucceeds(updateDoc(doc(ana(), PELADA), { controlador: 'carla', nomeDoControlador: 'Carla' }))
+    // quem não é dono não passa o controle para os outros
+    await assertFails(updateDoc(doc(carla(), PELADA), { controlador: 'beto', nomeDoControlador: 'Beto' }))
     // a dona não mexe em outra coisa junto com as contas
     await assertFails(updateDoc(doc(ana(), PELADA), { contas: ['carla'], dono: 'beto' }))
   })

@@ -1439,3 +1439,18 @@ Decidido: a carta do torneio fica **separada** da pelada; quem foi digitado pelo
   - o organizador compartilha a presença e o link já tem o código do ao vivo;
   - quem abre sem conta vê as abas Presença e Ao vivo, e depois Pagar, quando a cobrança existe;
   - com o jogo rolando, o link abre direto no ao vivo.
+
+### 28.3 Passar o controle escolhendo a pessoa
+- **No organizador:** Compartilhar → "Passar o controle" mostra a **lista de pessoas com conta** ligadas à pelada, com os mesmos critérios de quem vê (28.1). Quem está hoje vem primeiro ("na pelada"), depois quem é só "da turma".
+  - Ao tocar numa pessoa, o app confirma e avisa: "no app, é só tocar em Pelada do dia e em Marcar".
+  - O controle passa na hora: `controlador` e `nomeDoControlador`.
+- **A regra:** o dono pode pôr no controle só alguém que está nas `contas` da pelada. Antes de passar, o app regrava as contas para não falhar por atraso.
+- **Quem recebe** vê "Você está no controle" na Pelada do dia e no painel, com o botão "Marcar". Ele marca com "← Voltar" e não perde o controle ao sair.
+- **O dono retoma** como antes. O celular de quem estava marcando volta a só acompanhar sozinho.
+- **O QR code e o link de controle** ficaram só como reserva: "Não está na lista? Mostrar o QR code".
+- **Corrigido de passagem:** o texto explicativo do compartilhar estava branco no fundo branco.
+- **Teste e2e no emulador:**
+  - o dono passa para o jogador da turma;
+  - o jogador vê "Marcar" e marca um gol;
+  - o dono vê o gol e retoma;
+  - o celular do jogador volta a só acompanhar.

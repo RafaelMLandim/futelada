@@ -6,22 +6,28 @@ import { completarEstado } from '../store/migracao'
 import { usePelada } from '../store/usePelada'
 import { useConfirmar } from '../utils/confirmacao'
 import { Ajudando } from '../utils/somenteLeitura'
-import { AbasDaPelada, Faixa, PeladaAoVivo, SemPelada } from './PeladaAoVivo'
+import { useVoltar } from '../utils/voltar'
+import { AbasDaPelada, AcompanharPelada, Faixa, PeladaAoVivo, SemPelada } from './PeladaAoVivo'
 import { PeladaEncerrada } from './PeladaEncerrada'
 
 /**
  * Link de controle da pelada (?controle=CÓDIGO&chave=…, PLANO.md, seção 16): quem recebeu assume o controle
- * e passa a marcar a pelada de outra pessoa. Um celular por vez: os outros só acompanham.
+ * e passa a marcar a pelada de outra pessoa. Um celular por vez: os outros só acompanham. Sem chave (o dono
+ * passou o controle para esta conta, seção 28.3): marca enquanto estiver no controle; depois, só acompanha.
+ * `aoVoltar`: aberto dentro do app (o botão e o "voltar" do celular).
  */
-export function AjudarPelada({ codigo, chave }: { codigo: string; chave: string }) {
+export function AjudarPelada({ codigo, chave, aoVoltar }: { codigo: string; chave: string; aoVoltar?: () => void }) {
   const { naNuvem, eu, noControle } = usePeladaNaNuvem(codigo)
+  useVoltar(!!aoVoltar && !!noControle, () => aoVoltar?.())
   const confirmar = useConfirmar()
   const [erro, setErro] = useState<string | null>(null)
   if (!naNuvem || !eu) return <SemPelada carregando={naNuvem === undefined || !eu} />
 
   const dono = naNuvem.nomeDoDono ?? 'quem criou a pelada'
   if (naNuvem.encerrada) return <PeladaEncerrada dados={naNuvem} aviso={`foi para o histórico de ${dono}`} />
-  if (noControle) return <PeladaControlada key={naNuvem.dono} dados={naNuvem} codigo={codigo} />
+  if (noControle) return <PeladaControlada key={naNuvem.dono} dados={naNuvem} codigo={codigo} aoVoltar={aoVoltar} />
+  // sem chave, não tem como assumir: o dono retomou (ou passou para outra pessoa) e este celular só acompanha
+  if (!chave) return <AcompanharPelada codigo={codigo} aoVoltar={aoVoltar} />
 
   const assumir = () => confirmar({
     titulo: 'Assumir o controle?',
@@ -46,7 +52,7 @@ export function AjudarPelada({ codigo, chave }: { codigo: string; chave: string 
 }
 
 /** A pelada de outra pessoa, com este celular no controle: marca tudo e publica a cada mudança. */
-function PeladaControlada({ dados, codigo }: { dados: PeladaCompartilhada; codigo: string }) {
+function PeladaControlada({ dados, codigo, aoVoltar }: { dados: PeladaCompartilhada; codigo: string; aoVoltar?: () => void }) {
   // começa como está na nuvem (só na memória: a pelada salva neste celular não muda)
   const pelada = usePelada({ estado: completarEstado(dados.app.estado), iniciada: true, crono: dados.app.crono })
   const [encerrou, setEncerrou] = useState(false)
@@ -63,7 +69,12 @@ function PeladaControlada({ dados, codigo }: { dados: PeladaCompartilhada; codig
   const dono = dados.nomeDoDono ?? 'quem criou a pelada'
   return (
     <Ajudando.Provider value={{ nomeDoDono: dados.nomeDoDono }}>
-      <AbasDaPelada pelada={doAjudante} faixa={<Faixa cor="var(--verde)">Você está no controle · pelada de {dono}</Faixa>} />
+      <AbasDaPelada pelada={doAjudante} faixa={(
+        <Faixa cor="var(--verde)">
+          {aoVoltar && <button className="lnk" onClick={aoVoltar} style={{ color: '#fff', fontWeight: 700, fontSize: 13 }}>← Voltar</button>}
+          Você está no controle · pelada de {dono}
+        </Faixa>
+      )} />
     </Ajudando.Provider>
   )
 }

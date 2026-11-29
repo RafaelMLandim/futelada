@@ -1,8 +1,8 @@
 // Pelada compartilhada (PLANO.md, seção 16). Quem está no controle publica a pelada na nuvem a cada mudança;
 // quem acompanha pelo link vê ao vivo. O dono pode passar o controle (link com chave) e retomar depois.
 
-import { createContext, useCallback, useEffect, useRef, useState } from 'react'
-import { contasQueVeem, peladasRolando } from '../logic/peladaDaTurma'
+import { createContext, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { peladasRolando, pessoasDaPelada, type PessoaDaPelada } from '../logic/peladaDaTurma'
 import { novoCodigo } from '../logic/torneio'
 import { obterNuvem } from '../nuvem'
 import type { PeladaCompartilhada, PeladaDaTurma } from '../nuvem/tipos'
@@ -15,7 +15,13 @@ import { useJogadoresDaTurma, useTurmas } from './turmas'
 import type { Pelada } from './usePelada'
 
 /** Links do compartilhamento da pelada do dono (null = quem não é o dono, ou sem nuvem: o botão de compartilhar não aparece). */
-export const Compartilhamento = createContext<{ criarLinks: () => Promise<LinksDaPelada | null> } | null>(null)
+export const Compartilhamento = createContext<{
+  criarLinks: () => Promise<LinksDaPelada | null>
+  /** Quem pode receber o controle (pessoas com conta ligadas à pelada; PLANO.md, seção 28.3). */
+  pessoas: PessoaDaPelada[]
+  /** Passa o controle para a pessoa escolhida. false = não deu (sem internet, ou ela saiu da lista). */
+  passarPara: (pessoa: PessoaDaPelada) => Promise<boolean>
+} | null>(null)
 
 export type LinksDaPelada = { acompanhar: string; controle: string }
 /** Endereço do link para assumir o controle da pelada (com a chave; pede login). */
@@ -150,7 +156,9 @@ export function useCompartilhamento(pelada: Pelada) {
   const confirmados = useConfirmadosComConta(codigo ? (app.estado.listaDaPelada ?? null) : null)
   const souDono = !!naNuvem && !!eu && naNuvem.dono === eu.uid && !naNuvem.encerrada
   const nomeDaTurma = turmas?.find((item) => item.id === turma)?.nome ?? null
-  const contas = souDono && eu ? contasQueVeem(app.estado, jogadoresDaTurma, confirmados, eu.uid) : null
+  const pessoas = useMemo(() => (souDono && eu ? pessoasDaPelada(app.estado, jogadoresDaTurma, confirmados, eu.uid) : SEM_PESSOAS),
+    [souDono, eu, app.estado, jogadoresDaTurma, confirmados])
+  const contas = souDono ? pessoas.map((pessoa) => pessoa.conta).sort() : null
   const desejado = contas ? JSON.stringify([turma, nomeDaTurma, contas]) : null
   const gravado = naNuvem ? JSON.stringify([naNuvem.turma ?? null, naNuvem.nomeDaTurma ?? null, naNuvem.contas ?? []]) : null
   useEffect(() => {
@@ -161,24 +169,33 @@ export function useCompartilhamento(pelada: Pelada) {
     return () => clearTimeout(espera)
   }, [codigo, desejado, gravado])
 
-  return { codigo, criarLinks, naNuvem, controlando, retomar }
+  /** Passa o controle para quem foi escolhido: antes, garante que ela está nas contas (a regra confere). */
+  const passarPara = useCallback(async (pessoa: PessoaDaPelada) => {
+    const nuvem = await obterNuvem()
+    if (!nuvem || !codigo || !contas) return false
+    await nuvem.mostrarParaATurma(codigo, { turma, nomeDaTurma, contas })
+    return nuvem.passarControleDaPelada(codigo, pessoa.conta, pessoa.nome).catch(() => false)
+  }, [codigo, contas, turma, nomeDaTurma])
+
+  return { codigo, criarLinks, naNuvem, controlando, retomar, pessoas, passarPara }
 }
+const SEM_PESSOAS: PessoaDaPelada[] = []
 
 /** Quem confirmou pelo link da lista com a conta (as contas). */
-function useConfirmadosComConta(lista: string | null): string[] {
-  const [ouvidos, setOuvidos] = useState<{ de: string; contas: string[] } | null>(null)
+function useConfirmadosComConta(lista: string | null): { conta: string; nome: string }[] {
+  const [ouvidos, setOuvidos] = useState<{ de: string; contas: { conta: string; nome: string }[] } | null>(null)
   useEffect(() => {
     if (!lista) return
     let parar = () => {}
     let vivo = true
     void obterNuvem().then((nuvem) => {
-      if (nuvem && vivo) parar = nuvem.ouvirLista(lista, (_dados, confirmados) => setOuvidos({ de: lista, contas: confirmados.filter((item) => item.comConta).map((item) => item.id) }))
+      if (nuvem && vivo) parar = nuvem.ouvirLista(lista, (_dados, confirmados) => setOuvidos({ de: lista, contas: confirmados.filter((item) => item.comConta).map((item) => ({ conta: item.id, nome: item.nome })) }))
     })
     return () => { vivo = false; parar() }
   }, [lista])
   return lista && ouvidos?.de === lista ? ouvidos.contas : SEM_CONTAS
 }
-const SEM_CONTAS: string[] = []
+const SEM_CONTAS: { conta: string; nome: string }[] = []
 
 /** As peladas rolando agora em que esta conta está (a turma; PLANO.md, seção 28). null = carregando. */
 export function usePeladasDaTurma(): PeladaDaTurma[] | null {
