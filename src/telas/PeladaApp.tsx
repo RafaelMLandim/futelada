@@ -3,10 +3,10 @@ import { FaixaDaBateria, VoltarAoInicio } from '../components/navegacao'
 import { nuvemDisponivel, obterNuvem } from '../nuvem'
 import type { PeladaCompartilhada } from '../nuvem/tipos'
 import { Compartilhamento, useCompartilhamento } from '../store/compartilhamento'
-import { usePeladasDeHoje, type PeladaDeHoje } from '../store/peladasDeHoje'
+import { usePeladasDeHoje, useProximasPeladas, type PeladaDeHoje } from '../store/peladasDeHoje'
 import { codigoDoDia, ehDiaDePelada, temHorario } from '../logic/agenda'
 import { LinkDaPelada } from './LinkDaPelada'
-import { PeladasEmAndamento } from '../components/PeladasEmAndamento'
+import { PeladasEmAndamento, ProximasPeladas } from '../components/PeladasEmAndamento'
 import { useConta } from '../store/conta'
 import { useTurmas } from '../store/turmas'
 import { Barra } from '../components/Barra'
@@ -52,6 +52,7 @@ export function PeladaApp() {
   const bateriaFraca = useBateriaFraca() // 15% ou menos e fora da tomada: faixa vermelha para passar o controle
   // peladas de hoje da turma (PLANO.md, seções 28.1 e 28.4): entrar na lista, assistir ou marcar, sem link
   const peladasDeHoje = usePeladasDeHoje()
+  const proximasPeladas = useProximasPeladas()
   const [abertaDeHoje, setAbertaDeHoje] = useState<{ codigo: string; marcar: boolean } | null>(null)
   const abrirDeHoje = async (escolhida: PeladaDeHoje) => {
     // antes do organizador começar, a lista do dia ainda pode não existir: quem é da turma abre (em nome do dono)
@@ -116,6 +117,7 @@ export function PeladaApp() {
           <Barra titulo="Nova pelada" sub={dataHoje()} />
           <div className="conteudo">
             <PeladasEmAndamento peladas={peladasDeHoje} aoAbrir={(escolhida) => void abrirDeHoje(escolhida)} />
+            <ProximasPeladas proximas={proximasPeladas} />
             <section className="panel">
               <div className="ph">Qual pelada é hoje?{(turmas?.length ?? 0) > 1 && <span className="sub">escolha uma</span>}</div>
               <QualPeladaHoje podeRemover aoEscolher={(turma, criadaAgora) => {

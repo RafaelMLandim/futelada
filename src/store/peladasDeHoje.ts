@@ -4,7 +4,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { todosOsJogadores } from '../logic'
-import { codigoDoDia, ehDiaDePelada, textoDaHora, type Horario } from '../logic/agenda'
+import { codigoDoDia, ehDiaDePelada, proximasDatas, textoDaData, textoDaHora, type Horario } from '../logic/agenda'
 import { obterNuvem } from '../nuvem'
 import type { AgendaDaTurma, ConfirmadoNaLista, PeladaCompartilhada } from '../nuvem/tipos'
 import { usePeladasDaTurma } from './compartilhamento'
@@ -27,11 +27,10 @@ export type PeladaDeHoje = {
 /** A pelada já teve apito. */
 export const peladaComecou = (pelada: PeladaCompartilhada | null) => !!pelada && (!!pelada.app.estado.emCampo || pelada.app.estado.historico.length > 0)
 
-/** As peladas de hoje desta conta (null = carregando). */
-export function usePeladasDeHoje(): PeladaDeHoje[] | null {
+/** As agendas das turmas desta conta (sem as das turmas dela mesma) e o dia de hoje (muda à meia-noite). */
+function useAgendas() {
   const conta = useConta()
   const eu = conta.perfil?.uid ?? null
-  const aoVivo = usePeladasDaTurma()
   const [agendas, setAgendas] = useState<AgendaDaTurma[] | null>(null)
   // a data muda à meia-noite: confere de minuto em minuto
   const [agora, setAgora] = useState(() => new Date())
@@ -48,12 +47,33 @@ export function usePeladasDeHoje(): PeladaDeHoje[] | null {
     })
     return () => { vivo = false; parar() }
   }, [])
+  return { agendas: agendas?.filter((agenda) => agenda.dono !== eu) ?? null, agora, eu }
+}
+
+/** Pelada que ainda vai acontecer (outro dia): só para saber, a presença abre no dia. */
+export type ProximaPelada = { chave: string; nome: string; data: Date; quando: string; hora: string; nomeDoDono: string | null }
+
+/** As próximas peladas das turmas desta conta, nos próximos 6 dias, da mais perto para a mais longe (null = carregando). */
+export function useProximasPeladas(): ProximaPelada[] | null {
+  const { agendas, agora } = useAgendas()
+  const dia = agora.toDateString()
+  return useMemo(() => agendas && agendas
+    .flatMap((agenda) => proximasDatas(agenda, new Date(dia)).map((data) => ({
+      chave: `${agenda.turma}-${data.getTime()}`, nome: agenda.nomeDaTurma, data, quando: textoDaData(data, new Date(dia)), hora: agenda.hora, nomeDoDono: agenda.nomeDoDono,
+    })))
+    .sort((a, b) => a.data.getTime() - b.data.getTime() || a.hora.localeCompare(b.hora)), [agendas, dia])
+}
+
+/** As peladas de hoje desta conta (null = carregando). */
+export function usePeladasDeHoje(): PeladaDeHoje[] | null {
+  const aoVivo = usePeladasDaTurma()
+  const { agendas, agora, eu } = useAgendas()
 
   // as agendas de hoje (a presença abre só no dia) e o código da lista do dia de cada uma
   const dia = agora.toDateString()
   const deHoje = useMemo(() => (agendas ?? [])
-    .filter((agenda) => agenda.dono !== eu && ehDiaDePelada(agenda, new Date(dia)))
-    .map((agenda) => ({ agenda, codigo: codigoDoDia(agenda.turma, new Date(dia)) })), [agendas, eu, dia])
+    .filter((agenda) => ehDiaDePelada(agenda, new Date(dia)))
+    .map((agenda) => ({ agenda, codigo: codigoDoDia(agenda.turma, new Date(dia)) })), [agendas, dia])
   const codigos = deHoje.map((item) => item.codigo).join(',')
 
   // de cada pelada de hoje: quem confirmou e a pelada na nuvem (se o organizador já começou)

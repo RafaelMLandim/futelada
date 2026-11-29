@@ -34,3 +34,20 @@ export function codigoDoDia(turma: string, agora: Date): string {
   const data = `${agora.getFullYear()}${String(agora.getMonth() + 1).padStart(2, '0')}${String(agora.getDate()).padStart(2, '0')}`
   return `${turma}-${data}`
 }
+
+/** Os próximos dias de pelada depois de hoje, nos próximos `dias` dias (hoje não entra: hoje é "Peladas de hoje"). */
+export function proximasDatas(horario: Horario, agora: Date, dias = 6): Date[] {
+  const datas: Date[] = []
+  for (let adiante = 1; adiante <= dias; adiante++) {
+    const data = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate() + adiante)
+    if (horario.dias.includes(data.getDay())) datas.push(data)
+  }
+  return datas
+}
+
+/** "Amanhã", ou "Qui, 03/12". */
+export function textoDaData(data: Date, agora: Date): string {
+  const amanha = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate() + 1)
+  if (data.toDateString() === amanha.toDateString()) return 'Amanhã'
+  return `${NOMES_DOS_DIAS[data.getDay()]}, ${String(data.getDate()).padStart(2, '0')}/${String(data.getMonth() + 1).padStart(2, '0')}`
+}

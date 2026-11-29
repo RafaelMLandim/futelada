@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { codigoDoDia, ehDiaDePelada, temHorario, textoDaHora, textoDoHorario } from '../agenda'
+import { codigoDoDia, ehDiaDePelada, proximasDatas, temHorario, textoDaData, textoDaHora, textoDoHorario } from '../agenda'
 
 describe('dia e hora da turma (PLANO.md, seção 28.4)', () => {
   const segunda = new Date(2026, 10, 30, 9, 0) // 30/11/2026 é segunda
@@ -20,5 +20,11 @@ describe('dia e hora da turma (PLANO.md, seção 28.4)', () => {
     expect(ehDiaDePelada({ dias: [2], hora: '20:00' }, segunda)).toBe(false)
     expect(codigoDoDia('t1', segunda)).toBe('t1-20261130')
     expect(codigoDoDia('t1', new Date(2026, 0, 5))).toBe('t1-20260105')
+  })
+  it('próximas: os dias de pelada depois de hoje, até 6 dias adiante', () => {
+    const domingo = new Date(2026, 10, 29, 10, 0)
+    const datas = proximasDatas({ dias: [0, 2, 5], hora: '19:00' }, domingo) // dom, ter e sex
+    expect(datas.map((data) => textoDaData(data, domingo))).toEqual(['Ter, 01/12', 'Sex, 04/12']) // o próximo domingo fica de fora
+    expect(textoDaData(new Date(2026, 10, 30), domingo)).toBe('Amanhã')
   })
 })

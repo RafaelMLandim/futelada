@@ -5,7 +5,8 @@ import { BotaoDaMusica } from '../components/Barra'
 import { Logo } from '../components/Logo'
 import { carregar as peladaSalva } from '../store/armazenamento'
 import { useCaixa, useConta, useHistorico } from '../store/conta'
-import { resumoDaPeladaDeHoje, usePeladasDeHoje } from '../store/peladasDeHoje'
+import { resumoDaPeladaDeHoje, usePeladasDeHoje, useProximasPeladas } from '../store/peladasDeHoje'
+import { textoDaHora } from '../logic/agenda'
 import { useImportarTurmaAntiga, useTurmas } from '../store/turmas'
 import { listaDeTorneios } from '../store/torneio'
 import { useParticipacoes } from '../store/participacoes'
@@ -35,6 +36,7 @@ export function Inicio({ onPelada, onTorneio, onCaixa, onHistorico, onPerfil, on
   const partidas = pelada?.estado.historico.length ?? 0
   // pelada da turma rolando agora (PLANO.md, seção 28): a "Pelada do dia" avisa (dentro dela, o botão Assistir)
   const deHoje = usePeladasDeHoje()?.[0] ?? null
+  const proxima = useProximasPeladas()?.[0] ?? null
   const encerrados = useTorneiosEncerrados() ?? []
   const titulos = conta.perfil ? numerosDoHistorico(encerrados, conta.perfil.uid).titulos : 0
 
@@ -56,6 +58,7 @@ export function Inicio({ onPelada, onTorneio, onCaixa, onHistorico, onPerfil, on
           <Opcao icone="bola" titulo="Pelada do dia" onClick={onPelada}
             detalhe={pelada?.iniciada ? `Em andamento · ${partidas} ${partidas === 1 ? 'partida jogada' : 'partidas jogadas'}`
               : deHoje ? <><span style={{ color: deHoje.noControle ? 'var(--verde)' : 'var(--vermelho)' }}>●</span> {deHoje.nome} · {resumoDaPeladaDeHoje(deHoje).detalhe.replace(/^● /, '')}</>
+              : proxima ? `Próxima: ${proxima.nome} · ${proxima.quando} · ${textoDaHora(proxima.hora)}`
                 : (gratis ?? 'Lista de chegada e rodízio de times')}
             acao={pelada?.iniciada ? 'Continuar' : deHoje ? 'Abrir' : 'Começar'} />
           <Opcao icone="carteira" titulo="Caixa" onClick={conta.logado ? onCaixa : conta.entrar}
