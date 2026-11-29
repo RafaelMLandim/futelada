@@ -4,7 +4,9 @@
 import { useState, type FormEvent } from 'react'
 import { NOMES_DOS_DIAS, temHorario, type Horario } from '../logic/agenda'
 import type { Turma } from '../nuvem/tipos'
-import { useConta } from '../store/conta'
+import { peladasDaTurma } from '../logic'
+import { useConta, useHistorico } from '../store/conta'
+import { useConfirmar } from '../utils/confirmacao'
 import { useTurmas } from '../store/turmas'
 import { maiusculas, normalizarNome } from '../utils/formatar'
 
@@ -30,8 +32,10 @@ export function EscolherHorario({ horario, aoMudar }: { horario: Horario; aoMuda
 
 /** A janela de editar a turma: Salvar só salva (não começa pelada nenhuma). */
 export function EditarTurma({ turma, aoFechar }: { turma: Turma; aoFechar: () => void }) {
-  const { turmas, editar } = useTurmas()
+  const { turmas, editar, remover } = useTurmas()
   const conta = useConta()
+  const { peladas } = useHistorico()
+  const confirmar = useConfirmar()
   const [nome, setNome] = useState(turma.nome)
   const [horario, setHorario] = useState<Horario>({ dias: turma.dias ?? [], hora: turma.hora ?? '' })
   const [aviso, setAviso] = useState<string | null>(null)
@@ -51,6 +55,19 @@ export function EditarTurma({ turma, aoFechar }: { turma: Turma; aoFechar: () =>
     aoFechar()
   }
 
+  // remover fica aqui dentro (não ao lado de "Nova turma"): apaga o histórico da turma, então só digitando o nome
+  const removerTurma = () => {
+    const daTurma = peladasDaTurma(peladas ?? [], turma.id, turmas?.[0]?.id ?? null)
+    const quantas = `${daTurma.length} ${daTurma.length === 1 ? 'pelada' : 'peladas'}`
+    confirmar({
+      titulo: 'Remover turma',
+      mensagem: `Excluir a turma ${turma.nome} remove o histórico dela (${quantas}). As cartas dos jogadores não mudam. Deseja confirmar?`,
+      botao: 'Remover', perigo: true,
+      digitar: turma.nome,
+      aoConfirmar: () => { aoFechar(); void remover(turma.id, daTurma.map((pelada) => pelada.id)) },
+    })
+  }
+
   return (
     <div className="modal" role="dialog" aria-modal="true" aria-label="Editar turma" onClick={aoFechar}>
       <form className="panel" onClick={(evento) => evento.stopPropagation()} onSubmit={(evento) => void salvar(evento)}>
@@ -66,6 +83,7 @@ export function EditarTurma({ turma, aoFechar }: { turma: Turma; aoFechar: () =>
           {aviso && <div role="status" style={{ color: 'var(--vermelho)', fontWeight: 600 }}>{aviso}</div>}
           <button className="btn" type="submit" disabled={!nome.trim() || !temHorario(horario) || salvando}>{salvando ? 'Salvando…' : 'Salvar'}</button>
           <button className="btn w sm" type="button" onClick={aoFechar}>Cancelar</button>
+          <button className="lnk" type="button" style={{ justifySelf: 'center', color: 'var(--vermelho)' }} onClick={removerTurma}>Remover esta turma</button>
         </div>
       </form>
     </div>

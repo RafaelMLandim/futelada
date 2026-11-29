@@ -44,7 +44,7 @@ export function ProximasPeladas({ proximas }: { proximas: ProximaPelada[] | null
           <Icone nome="bola" tamanho={22} />
           <span style={{ flex: 1, minWidth: 0 }}>
             <span className="num" style={{ display: 'block', fontSize: 18, lineHeight: 1.1, textTransform: 'uppercase', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{pelada.nome}</span>
-            <span className="mut" style={{ display: 'block', fontSize: 13 }}>{pelada.nomeDoDono ? `de ${pelada.nomeDoDono}` : ''}</span>
+            <span className="mut" style={{ display: 'block', fontSize: 13 }}>{pelada.minha ? 'Sua' : pelada.nomeDoDono ? `de ${pelada.nomeDoDono}` : ''}</span>
           </span>
           <span style={{ textAlign: 'right', flex: 'none' }}>
             <b style={{ display: 'block' }}>{pelada.quando}</b>

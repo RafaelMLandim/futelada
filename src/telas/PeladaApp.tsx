@@ -10,7 +10,7 @@ import { PeladasEmAndamento, ProximasPeladas } from '../components/PeladasEmAnda
 import { useConta } from '../store/conta'
 import { useTurmas } from '../store/turmas'
 import { Barra } from '../components/Barra'
-import { QualPeladaHoje } from '../components/QualPeladaHoje'
+import { PeladasQueOrganizo } from '../components/PeladasQueOrganizo'
 import { dataHoje } from '../utils/formatar'
 import { guardarPeladaEncerrada, peladaEncerrada } from '../store/encerramento'
 import { completarEstado } from '../store/migracao'
@@ -54,7 +54,14 @@ export function PeladaApp() {
   const peladasDeHoje = usePeladasDeHoje()
   const proximasPeladas = useProximasPeladas()
   const [abertaDeHoje, setAbertaDeHoje] = useState<{ codigo: string; marcar: boolean } | null>(null)
+  // começar uma pelada de uma turma desta conta (a de hoje, fora do dia ou a que acabou de criar): vai para os ajustes
+  const comecarDaTurma = (turma: string, criadaAgora: boolean) => {
+    pelada.aplicar((estado) => ({ ...estado, config: { ...estado.config, turma } }))
+    if (criadaAgora) setTurmaCriadaAgora(turma)
+    setTurmaEscolhida(true)
+  }
   const abrirDeHoje = async (escolhida: PeladaDeHoje) => {
+    if (escolhida.minha) return comecarDaTurma(escolhida.turma, false)
     // antes do organizador começar, a lista do dia ainda pode não existir: quem é da turma abre (em nome do dono)
     if (!escolhida.aoVivo) await obterNuvem().then((nuvem) => nuvem?.abrirListaDoDia(escolhida.codigo, escolhida.organizador, dataHoje())).catch(() => null)
     setAbertaDeHoje({ codigo: escolhida.codigo, marcar: escolhida.noControle })
@@ -114,18 +121,12 @@ export function PeladaApp() {
     if (conta.logado && nuvemDisponivel() && (!turmaEscolhida || !turmaValida)) {
       return (
         <div className="scr">
-          <Barra titulo="Nova pelada" sub={dataHoje()} />
+          <Barra titulo="Pelada" sub={dataHoje()} />
+          {/* seção 28.6: hoje (jogar ou começar), as próximas (só para saber) e, embaixo, o que esta conta organiza */}
           <div className="conteudo">
             <PeladasEmAndamento peladas={peladasDeHoje} aoAbrir={(escolhida) => void abrirDeHoje(escolhida)} />
             <ProximasPeladas proximas={proximasPeladas} />
-            <section className="panel">
-              <div className="ph">Qual pelada é hoje?{(turmas?.length ?? 0) > 1 && <span className="sub">escolha uma</span>}</div>
-              <QualPeladaHoje podeRemover aoEscolher={(turma, criadaAgora) => {
-                pelada.aplicar((estado) => ({ ...estado, config: { ...estado.config, turma } }))
-                if (criadaAgora) setTurmaCriadaAgora(turma)
-                setTurmaEscolhida(true)
-              }} />
-            </section>
+            <PeladasQueOrganizo aoComecar={comecarDaTurma} />
           </div>
         </div>
       )

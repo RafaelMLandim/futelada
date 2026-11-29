@@ -4,12 +4,13 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { todosOsJogadores } from '../logic'
-import { codigoDoDia, ehDiaDePelada, proximasDatas, textoDaData, textoDaHora, type Horario } from '../logic/agenda'
+import { codigoDoDia, ehDiaDePelada, proximasDatas, temHorario, textoDaData, textoDaHora, type Horario } from '../logic/agenda'
 import { obterNuvem } from '../nuvem'
 import type { AgendaDaTurma, ConfirmadoNaLista, PeladaCompartilhada } from '../nuvem/tipos'
 import { usePeladasDaTurma } from './compartilhamento'
 import { useConta } from './conta'
 import { completarEstado } from './migracao'
+import { useTurmas } from './turmas'
 
 export type PeladaDeHoje = {
   codigo: string
@@ -22,15 +23,21 @@ export type PeladaDeHoje = {
   confirmados: number
   euConfirmado: boolean
   noControle: boolean // o dono passou o controle para esta conta
+  minha: boolean // a turma é desta conta (seção 28.6): o botão é "Começar"
+  turma: string // o id da turma
 }
 
 /** A pelada já teve apito. */
 export const peladaComecou = (pelada: PeladaCompartilhada | null) => !!pelada && (!!pelada.app.estado.emCampo || pelada.app.estado.historico.length > 0)
 
-/** As agendas das turmas desta conta (sem as das turmas dela mesma) e o dia de hoje (muda à meia-noite). */
+/**
+ * As agendas: as das turmas em que esta conta joga (da nuvem) e as das turmas que ela organiza (com dia e hora;
+ * seção 28.6), e o dia de hoje (muda à meia-noite).
+ */
 function useAgendas() {
   const conta = useConta()
   const eu = conta.perfil?.uid ?? null
+  const { turmas } = useTurmas()
   const [agendas, setAgendas] = useState<AgendaDaTurma[] | null>(null)
   // a data muda à meia-noite: confere de minuto em minuto
   const [agora, setAgora] = useState(() => new Date())
@@ -47,21 +54,24 @@ function useAgendas() {
     })
     return () => { vivo = false; parar() }
   }, [])
-  return { agendas: agendas?.filter((agenda) => agenda.dono !== eu) ?? null, agora, eu }
+  const minhas: AgendaDaTurma[] = !eu ? [] : (turmas ?? []).flatMap((turma) => (temHorario(turma)
+    ? [{ turma: turma.id, dono: eu, nomeDoDono: null, nomeDaTurma: turma.nome, dias: turma.dias, hora: turma.hora, contas: [] }] : []))
+  const dosOutros = agendas?.filter((agenda) => agenda.dono !== eu) ?? null
+  return { agendas: dosOutros && [...minhas, ...dosOutros], agora, eu }
 }
 
 /** Pelada que ainda vai acontecer (outro dia): só para saber, a presença abre no dia. */
-export type ProximaPelada = { chave: string; nome: string; data: Date; quando: string; hora: string; nomeDoDono: string | null }
+export type ProximaPelada = { chave: string; nome: string; data: Date; quando: string; hora: string; nomeDoDono: string | null; minha: boolean }
 
 /** As próximas peladas das turmas desta conta, nos próximos 6 dias, da mais perto para a mais longe (null = carregando). */
 export function useProximasPeladas(): ProximaPelada[] | null {
-  const { agendas, agora } = useAgendas()
+  const { agendas, agora, eu } = useAgendas()
   const dia = agora.toDateString()
   return useMemo(() => agendas && agendas
     .flatMap((agenda) => proximasDatas(agenda, new Date(dia)).map((data) => ({
-      chave: `${agenda.turma}-${data.getTime()}`, nome: agenda.nomeDaTurma, data, quando: textoDaData(data, new Date(dia)), hora: agenda.hora, nomeDoDono: agenda.nomeDoDono,
+      chave: `${agenda.turma}-${data.getTime()}`, nome: agenda.nomeDaTurma, data, quando: textoDaData(data, new Date(dia)), hora: agenda.hora, nomeDoDono: agenda.nomeDoDono, minha: agenda.dono === eu,
     })))
-    .sort((a, b) => a.data.getTime() - b.data.getTime() || a.hora.localeCompare(b.hora)), [agendas, dia])
+    .sort((a, b) => a.data.getTime() - b.data.getTime() || a.hora.localeCompare(b.hora)), [agendas, dia, eu])
 }
 
 /** As peladas de hoje desta conta (null = carregando). */
@@ -104,7 +114,7 @@ export function usePeladasDeHoje(): PeladaDeHoje[] | null {
       codigo, nome: agenda.nomeDaTurma, horario: { dias: agenda.dias, hora: agenda.hora }, organizador: agenda.dono,
       nomeDoDono: pelada?.nomeDoDono ?? agenda.nomeDoDono, aoVivo: pelada, comecou: peladaComecou(pelada),
       confirmados: confirmados.length, euConfirmado: !!eu && confirmados.some((item) => item.id === eu),
-      noControle: !!eu && pelada?.controlador === eu,
+      noControle: !!eu && pelada?.controlador === eu && agenda.dono !== eu, minha: agenda.dono === eu, turma: agenda.turma,
     }]
   })
   // as peladas ao vivo de turmas sem dia e hora (ou de outro dia): como antes, só depois que o organizador começa
@@ -112,6 +122,7 @@ export function usePeladasDeHoje(): PeladaDeHoje[] | null {
   const soAoVivo: PeladaDeHoje[] = aoVivo.filter((pelada) => !jaTem.has(pelada.codigo)).map((pelada) => ({
     codigo: pelada.codigo, nome: pelada.nomeDaTurma ?? 'Pelada', horario: null, organizador: pelada.dono, nomeDoDono: pelada.nomeDoDono,
     aoVivo: pelada, comecou: peladaComecou(pelada), confirmados: 0, euConfirmado: false, noControle: !!eu && pelada.controlador === eu,
+    minha: false, turma: pelada.turma ?? '',
   }))
   // ao vivo primeiro, depois as listas abertas
   return [...daAgenda, ...soAoVivo].sort((a, b) => Number(b.comecou) - Number(a.comecou))
@@ -131,6 +142,9 @@ function situacaoDoJogo(pelada: PeladaCompartilhada): string {
 /** A linha de baixo e o botão de cada pelada. */
 export function resumoDaPeladaDeHoje(pelada: PeladaDeHoje): { detalhe: string; acao: string } {
   const hora = pelada.horario ? `${textoDaHora(pelada.horario.hora)} · ` : ''
+  const quantosConfirmados = `${pelada.confirmados} ${pelada.confirmados === 1 ? 'confirmado' : 'confirmados'}`
+  // a turma desta conta: quem organiza começa (os confirmados pelo app já estão na lista do dia)
+  if (pelada.minha) return { detalhe: `Sua · Hoje · ${hora}${quantosConfirmados}`, acao: 'Começar' }
   if (pelada.noControle) return { detalhe: `Você está no controle${pelada.aoVivo ? ` · ${situacaoDoJogo(pelada.aoVivo)}` : ''}`, acao: 'Marcar' }
   if (pelada.comecou && pelada.aoVivo) return { detalhe: `● Ao vivo · ${situacaoDoJogo(pelada.aoVivo)}`, acao: 'Assistir' }
   // turma sem dia e hora: só aparece depois que o organizador começa (sem a contagem de confirmados)

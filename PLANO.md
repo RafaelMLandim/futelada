@@ -1496,3 +1496,17 @@ Decidido: a carta do torneio fica **separada** da pelada; quem foi digitado pelo
   - **Na nuvem:** a pelada do histórico continua com `turma = turmaDomingo` (o id), e a turma segue com os mesmos 9 jogadores.
   - **Na tela:** o Histórico mostra "PELADA DE SEGUNDA · 1 pelada", com a mesma pelada. O jogador vê o nome novo e a segunda nas próximas.
 - **Saiu o link "Voltar ao início"** embaixo de "Qual pelada é hoje?". Para voltar, há a logo do topo e o voltar do celular.
+
+### 28.6 A parte Pelada dividida: hoje, próximas e "Peladas que organizo" (29/11)
+- **No lugar de "Qual pelada é hoje?"** (escolha por botões de rádio), a tela tem três partes:
+  1. **Peladas de hoje:** tudo o que acontece hoje.
+     - A turma desta conta aparece com "Sua · Hoje · 20h · N confirmados" e o botão **Começar**.
+     - As turmas em que ela joga aparecem com Vou jogar, Ver lista, Assistir ou Marcar.
+  2. **Próximas peladas:** as suas ("Sua") e as das turmas em que joga ("de Fulano"). Só informação.
+  3. **Peladas que organizo:** cada turma com dias, hora e quantas peladas, e o botão **Editar** (ou "Definir dia" na turma sem horário).
+     - Embaixo: **Nova turma** e **Começar fora do dia ▸**, para uma pelada extra fora da agenda, escolhendo a turma.
+- **Quem não organiza nenhuma turma** vê só um link discreto: **"+ Organizar uma pelada"**. Ele abre o formulário da primeira turma, com "Criar e começar". Antes, o formulário de criar turma aparecia para todo jogador e já fez alguém criar turma sem querer no teste.
+- **Remover a turma** saiu de perto de "Nova turma" e foi para dentro do Editar ("Remover esta turma"). Continua pedindo para digitar o nome, porque apaga o histórico da turma.
+- **Testado no emulador:**
+  - **organizador:** Começar (hoje), Editar com Remover dentro, "Começar fora do dia" com as duas turmas;
+  - **jogador sem turma:** hoje, próximas e "+ Organizar uma pelada".
