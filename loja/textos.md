@@ -12,13 +12,13 @@ Dois ou Dez: Pelada e Torneio
 ## Descrição curta (até 80 caracteres)
 
 ```
-Pelada sem papel: lista, rodízio, placar e carta do jogador. Funciona offline.
+Dois ou Dez organiza a pelada: lista, rodízio, placar e carta. Funciona offline.
 ```
 
 ## Descrição completa (até 4.000 caracteres)
 
 ```
-Chega de papel e de discussão para saber quem joga a próxima. O Dois ou Dez organiza a pelada do começo ao fim: a lista de chegada, o rodízio dos times, o cronômetro, o placar e a tabela do dia.
+Dois ou Dez é o app da pelada: futebol, society, futsal ou aquele racha da semana. Chega de papel e de discussão para saber quem joga a próxima. O Dois ou Dez organiza a pelada do começo ao fim: a lista de chegada, o rodízio dos times, o cronômetro, o placar e a tabela do dia.
 
 Funciona sem internet: a pelada roda na quadra mesmo sem sinal, e tudo sobe quando a conexão volta.
 Sem anúncios: nem no grátis, nem no pago.
@@ -35,7 +35,7 @@ PELADA DO DIA
 • Errou? Desfaça a última ação ou corrija depois quem fez o gol.
 
 CARTA DO JOGADOR
-• Cada jogador tem a própria carta, com jogos, vitórias, gols e assistências de todas as peladas.
+• No Dois ou Dez, cada jogador tem a própria carta, com jogos, vitórias, gols e assistências de todas as peladas.
 • Conquistas de bronze, prata e ouro: Artilheiro, Garçom, Muralha, Luva de Ouro e muitas outras.
 • A carta muda de cor com as conquistas, do bronze até a lendária.
 • Coloque sua foto: o app tira o fundo sozinho, no próprio celular.
@@ -48,7 +48,7 @@ TABELA E ESTATÍSTICAS
 • Histórico das peladas e ranking da temporada da turma, com o Time do ano.
 
 COMPARTILHE A PELADA
-• Mande o link para a galera acompanhar o jogo ao vivo, sem precisar instalar nada.
+• Mande o link para a galera acompanhar o jogo ao vivo, sem precisar instalar o Dois ou Dez.
 • O celular vai descarregar? Passe o controle para um amigo marcar no seu lugar e retome quando quiser.
 
 CAMPO PAGO
@@ -63,7 +63,7 @@ TORNEIOS
 • Goleiros, substituições, cartões e suspensões automáticas.
 • O primeiro torneio é grátis, até 8 times.
 
-Feito por quem joga pelada toda semana. Visual inspirado nos jogos de futebol clássicos.
+Dois ou Dez: feito por quem joga pelada toda semana. Visual inspirado nos jogos de futebol clássicos.
 ```
 
 ## Categoria e contato
