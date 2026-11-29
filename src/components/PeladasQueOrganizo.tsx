@@ -54,14 +54,16 @@ export function PeladasQueOrganizo({ aoComecar }: { aoComecar: (turma: string, c
           <section className="panel" style={{ color: 'var(--navy)', width: '100%', maxWidth: 360 }} onClick={(evento) => evento.stopPropagation()}>
             <div className="ph">{opcoes.nome}{temHorario(opcoes) && <span className="sub">{textoDoHorario(opcoes)}</span>}</div>
             <div className="pb" style={{ display: 'grid', gap: 10 }}>
-              {/* sempre as duas opções; no dia dela, "Jogar hoje" é o mesmo "Começar" de "Peladas de hoje" */}
-              <button className="btn sm" onClick={() => { setOpcoes(null); aoComecar(opcoes.id, false) }}><Icone nome="play" tamanho={20} /> Jogar hoje</button>
-              <div className="mut" style={{ fontSize: 13, textAlign: 'center', marginTop: -4 }}>
-                {temHorario(opcoes) && ehDiaDePelada(opcoes, hoje)
-                  ? 'Hoje é dia dela: é o mesmo "Começar" de "Peladas de hoje".'
-                  : 'Uma pelada extra, fora dos dias da turma. Vai para o mesmo histórico.'}
+              {/* sempre as duas opções, lado a lado (como as do jogador na Lista); no dia dela, "Jogar hoje" é o "Começar" */}
+              <div className="opcoes-lado-a-lado">
+                <button className="btn sm" onClick={() => { setOpcoes(null); aoComecar(opcoes.id, false) }}><Icone nome="play" tamanho={20} /> Jogar hoje</button>
+                <button className="btn w sm" onClick={() => { setEditando(opcoes); setOpcoes(null) }}><Icone nome="editar" tamanho={20} /> Editar</button>
               </div>
-              <button className="btn w sm" onClick={() => { setEditando(opcoes); setOpcoes(null) }}><Icone nome="editar" tamanho={20} /> Editar turma</button>
+              <div className="mut" style={{ fontSize: 13, textAlign: 'center' }}>
+                {temHorario(opcoes) && ehDiaDePelada(opcoes, hoje)
+                  ? 'Jogar hoje: hoje é dia dela, é o mesmo "Começar" de "Peladas de hoje".'
+                  : 'Jogar hoje: uma pelada extra, fora dos dias da turma. Vai para o mesmo histórico.'}
+              </div>
               <button className="lnk" style={{ justifySelf: 'center' }} onClick={() => setOpcoes(null)}>Fechar</button>
             </div>
           </section>
