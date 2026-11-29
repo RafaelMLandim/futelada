@@ -1515,3 +1515,9 @@ Decidido: a carta do torneio fica **separada** da pelada; quem foi digitado pelo
 - **Testado no emulador:**
   - **organizador:** Começar (hoje), Editar com Remover dentro, Jogar hoje (pelada extra) na turma de outro dia;
   - **jogador sem turma:** hoje, próximas e "+ Organizar uma pelada".
+
+## 29. Versão 1.0.27 (29/11/2026): a seção 28 no ar
+- Publicado em 29/11:
+  - as regras do Firestore (agendas, listas do dia, listar peladas pelas contas, passar o controle);
+  - o site (dois-ou-dez.web.app).
+- App 1.0.27: Android versionCode 28, enviado ao teste fechado primeiro. iPhone 1.0.27 pelo Codemagic (disparo manual no painel).
