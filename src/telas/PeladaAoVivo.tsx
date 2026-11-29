@@ -75,19 +75,19 @@ export function SemPelada({ carregando }: { carregando: boolean }) {
 }
 
 /**
- * Acompanhar a pelada, só para ver: pelo link (?ver=CÓDIGO, PLANO.md, seção 16; abre sem login) ou pela lista
+ * Acompanhar a pelada, só para ver: pelo link da pelada (?pelada=CÓDIGO, PLANO.md, seção 28.2; abre sem login) ou pela lista
  * "Peladas em andamento" da turma (seção 28), que passa `aoVoltar` (o botão e o "voltar" do celular).
  */
-export function AcompanharPelada({ codigo, aoVoltar }: { codigo: string; aoVoltar?: () => void }) {
+export function AcompanharPelada({ codigo, aoVoltar, abas }: { codigo: string; aoVoltar?: () => void; abas?: ReactNode }) {
   const { naNuvem: dados } = usePeladaNaNuvem(codigo)
   useVoltar(!!aoVoltar, () => aoVoltar?.())
   if (!dados) return <SemPelada carregando={dados === undefined} />
-  if (dados.encerrada) return <PeladaEncerrada dados={dados} aoFechar={aoVoltar} />
+  if (dados.encerrada) return <PeladaEncerrada dados={dados} aoFechar={aoVoltar} extra={abas} />
   const voltar = aoVoltar && (
     <button className="lnk" onClick={aoVoltar} style={{ color: '#fff', fontWeight: 700, fontSize: 13 }}>← Voltar</button>
   )
   return (
-    <PeladaAoVivo dados={dados} faixa={(
+    <PeladaAoVivo dados={dados} extra={abas} faixa={(
       <Faixa cor="var(--vermelho)">{voltar}<span aria-hidden="true">●</span> AO VIVO · só acompanhando{dados.nomeDaTurma ? ` · ${dados.nomeDaTurma}` : dados.nomeDoDono ? ` · pelada de ${dados.nomeDoDono}` : ''}</Faixa>
     )} />
   )

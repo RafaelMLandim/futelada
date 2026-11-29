@@ -3,12 +3,11 @@ import { Inicio } from './telas/Inicio'
 import { PeladaApp } from './telas/PeladaApp'
 import { TorneioApp } from './telas/torneio/TorneioApp'
 import { PagarPelada } from './telas/PagarPelada'
-import { AcompanharPelada } from './telas/PeladaAoVivo'
+import { LinkDaPelada } from './telas/LinkDaPelada'
 import { AjudarPelada } from './telas/AjudarPelada'
 import { Caixa } from './telas/Caixa'
 import { Historico } from './telas/Historico'
 import { Login } from './telas/Login'
-import { EntrarNaLista } from './telas/EntrarNaLista'
 import { InscricaoNoTorneio } from './telas/torneio/InscricaoNoTorneio'
 import { Perfil } from './telas/Perfil'
 import { nuvemDisponivel } from './nuvem'
@@ -47,14 +46,13 @@ const codigoDoBolao = new URLSearchParams(location.search).get('bolao')?.toUpper
 /** Escolhe entre a pelada do dia e o torneio (e lembra o último usado). */
 // link de pagamento do campo pago (?pagar=CÓDIGO): abre só a página de pagar
 const codigoDePagamento = new URLSearchParams(location.search).get('pagar')
-// link da pelada (?lista=CÓDIGO): quem joga se coloca na lista, sem precisar do app (PLANO.md, seção 17.2)
-const codigoDaLista = new URLSearchParams(location.search).get('lista')
+// link da pelada (?pelada=CÓDIGO): um link só no grupo — entrar na lista, ver o jogo ao vivo e pagar, sem login
+// e sem precisar do app (PLANO.md, seções 17.2, 16 e 28.2)
+const codigoDaPelada = new URLSearchParams(location.search).get('pelada')
 // link de inscrição do torneio (?inscricao=CÓDIGO, com &time=ID no link do time): o capitão inscreve o time e os
 // jogadores entram nele, sem precisar do app (PLANO.md, seção 22)
 const codigoDaInscricao = new URLSearchParams(location.search).get('inscricao')
 const timeDaInscricao = new URLSearchParams(location.search).get('time')
-// link para acompanhar a pelada ao vivo (?ver=CÓDIGO): abre sem login, só para ver (PLANO.md, seção 16)
-const codigoParaAcompanhar = new URLSearchParams(location.search).get('ver')
 // link para assumir o controle da pelada de outra pessoa (?controle=CÓDIGO&chave=…): pede login
 const codigoDeControle = new URLSearchParams(location.search).get('controle')
 const chaveDeControle = new URLSearchParams(location.search).get('chave') ?? ''
@@ -77,9 +75,9 @@ export default function App() {
     try { localStorage.setItem(CHAVE_PERFIL, carta) } catch { /* sem armazenamento: só não lembra */ }
   }
   // música de fundo nos menus (a pelada e o torneio decidem a deles); nos links de fora, silêncio
-  useMusicaDeFundo(!ehTelao && !campoDoTelaoLocal && !codigoDePagamento && !codigoDaLista && !codigoDaInscricao && !codigoParaAcompanhar && !codigoDeControle && (!nuvemDisponivel() || conta.logado) && modo !== 'pelada' && modo !== 'torneio')
+  useMusicaDeFundo(!ehTelao && !campoDoTelaoLocal && !codigoDePagamento && !codigoDaPelada && !codigoDaInscricao && !codigoDeControle && (!nuvemDisponivel() || conta.logado) && modo !== 'pelada' && modo !== 'torneio')
   // na pelada e no torneio a tela não apaga (o celular não bloqueia no meio do jogo)
-  useTelaLigada(ehTelao || !!campoDoTelaoLocal || !!codigoParaAcompanhar || !!codigoDeControle || (!codigoDePagamento && (modo === 'pelada' || modo === 'torneio')))
+  useTelaLigada(ehTelao || !!campoDoTelaoLocal || !!codigoDaPelada || !!codigoDeControle || (!codigoDePagamento && (modo === 'pelada' || modo === 'torneio')))
   const setModo = (m: Modo) => {
     setModoEstado(m)
     try {
@@ -90,15 +88,14 @@ export default function App() {
   }
 
   // "voltar" do celular, fora do início: volta para o início (no início, fecha o app)
-  const noApp = !codigoDePagamento && !codigoDaLista && !codigoDaInscricao && !codigoParaAcompanhar && !codigoDeControle && (!nuvemDisponivel() || conta.logado)
+  const noApp = !codigoDePagamento && !codigoDaPelada && !codigoDaInscricao && !codigoDeControle && (!nuvemDisponivel() || conta.logado)
   useVoltar(noApp && modo !== 'inicio', () => setModo('inicio'))
 
   if (ehTelao) return <TelaoNaTv />
   if (campoDoTelaoLocal) return <TelaoLocal campo={campoDoTelaoLocal} />
   if (codigoDePagamento) return <PagarPelada codigo={codigoDePagamento} />
-  if (codigoDaLista) return <EntrarNaLista codigo={codigoDaLista} />
+  if (codigoDaPelada) return <LinkDaPelada codigo={codigoDaPelada} />
   if (codigoDaInscricao) return <InscricaoNoTorneio codigo={codigoDaInscricao} time={timeDaInscricao} />
-  if (codigoParaAcompanhar) return <AcompanharPelada codigo={codigoParaAcompanhar} />
   // Primeiro o login (quem já entrou vai direto); sem nuvem configurada, o app abre sem login
   if (nuvemDisponivel()) {
     if (conta.perfil === undefined) return <Login />

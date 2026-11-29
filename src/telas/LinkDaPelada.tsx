@@ -1,0 +1,61 @@
+// O link da pelada (?pelada=CÓDIGO, PLANO.md, seção 28.2): um link só no grupo, para a semana inteira. Abre sem
+// login e mostra as abas de cada parte que existir: a lista (entrar nela), o jogo ao vivo e o pagamento do campo.
+
+import { useEffect, useState } from 'react'
+import { obterNuvem } from '../nuvem'
+import type { PeladaCompartilhada } from '../nuvem/tipos'
+import { EntrarNaLista } from './EntrarNaLista'
+import { PagarPelada } from './PagarPelada'
+import { AcompanharPelada, SemPelada } from './PeladaAoVivo'
+
+type Parte = 'lista' | 'aovivo' | 'pagar'
+// "Presença", não "Lista": no ao vivo, a aba de baixo "Lista" é a fila do jogo
+const ROTULO: Record<Parte, string> = { lista: 'Presença', aovivo: 'Ao vivo', pagar: 'Pagar' }
+
+/** Quais partes a pelada tem na nuvem (undefined = ainda carregando). */
+function usePartesDaPelada(codigo: string) {
+  const [lista, setLista] = useState<boolean | undefined>(undefined)
+  const [pagar, setPagar] = useState<boolean | undefined>(undefined)
+  const [aoVivo, setAoVivo] = useState<PeladaCompartilhada | null | undefined>(undefined)
+  useEffect(() => {
+    const paradas: (() => void)[] = []
+    let vivo = true
+    void obterNuvem().then((nuvem) => {
+      if (!nuvem || !vivo) { setLista(false); setPagar(false); setAoVivo(null); return }
+      paradas.push(
+        nuvem.ouvirLista(codigo, (dados) => setLista(!!dados), () => setLista(false)),
+        nuvem.ouvirCobranca(codigo, (cobranca) => setPagar(!!cobranca), () => setPagar(false)),
+        nuvem.ouvirPeladaCompartilhada(codigo, setAoVivo, () => setAoVivo(null)),
+      )
+    })
+    return () => { vivo = false; paradas.forEach((parar) => parar()) }
+  }, [codigo])
+  return { lista, pagar, aoVivo }
+}
+
+/** A pelada já começou (tem jogo rolando ou jogado) ou acabou: abre no ao vivo. */
+const comecou = (pelada: PeladaCompartilhada) => pelada.encerrada || !!pelada.app.estado.emCampo || pelada.app.estado.historico.length > 0
+
+export function LinkDaPelada({ codigo }: { codigo: string }) {
+  const { lista, pagar, aoVivo } = usePartesDaPelada(codigo)
+  const [escolhida, setEscolhida] = useState<Parte | null>(null)
+  const partes = ([['lista', lista], ['aovivo', !!aoVivo], ['pagar', pagar]] as const).filter(([, tem]) => tem).map(([parte]) => parte)
+  const carregando = lista === undefined || pagar === undefined || aoVivo === undefined
+  if (!partes.length) return <SemPelada carregando={carregando} />
+  // sem escolha: o jogo, se já começou; senão, a lista; senão, o que tiver
+  const padrao: Parte = aoVivo && comecou(aoVivo) ? 'aovivo' : lista ? 'lista' : partes[0]
+  const parte = escolhida && partes.includes(escolhida) ? escolhida : padrao
+
+  const abas = partes.length > 1 && (
+    <div role="tablist" aria-label="Partes da pelada" style={{ display: 'grid', gridTemplateColumns: `repeat(${partes.length}, 1fr)`, gap: 6, padding: '8px 12px', background: 'var(--navy)' }}>
+      {partes.map((item) => (
+        <button key={item} role="tab" aria-selected={parte === item} className={'btn sm' + (parte === item ? '' : ' w')} onClick={() => setEscolhida(item)}>
+          {item === 'aovivo' && <span aria-hidden="true" style={{ color: 'var(--vermelho)' }}>● </span>}{ROTULO[item]}
+        </button>
+      ))}
+    </div>
+  )
+  if (parte === 'lista') return <EntrarNaLista codigo={codigo} abas={abas} />
+  if (parte === 'pagar') return <PagarPelada codigo={codigo} abas={abas} />
+  return <AcompanharPelada codigo={codigo} abas={abas} />
+}

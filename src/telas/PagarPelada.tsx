@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Barra } from '../components/Barra'
 import { QrCode } from '../components/QrCode'
 import { obterNuvem } from '../nuvem'
@@ -9,7 +9,8 @@ import { reais } from '../utils/formatar'
  * Página do link de pagamento (quem joga abre pelo grupo, sem instalar nada): QR Pix com o valor,
  * "copia e cola" e a lista de nomes. Depois de pagar, a pessoa toca no próprio nome ("Já paguei").
  */
-export function PagarPelada({ codigo }: { codigo: string }) {
+/** `abas`: as abas do link da pelada (Presença, Ao vivo, Pagar), embaixo da barra. */
+export function PagarPelada({ codigo, abas }: { codigo: string; abas?: ReactNode }) {
   const [cobranca, setCobranca] = useState<CobrancaNuvem | null | undefined>(undefined)
   const [avisos, setAvisos] = useState<Record<string, AvisoPagamento>>({})
   const [quem, setQuem] = useState<{ id: string; nome: string } | null>(null)
@@ -64,6 +65,7 @@ export function PagarPelada({ codigo }: { codigo: string }) {
     <div className="scr" style={{ height: 'var(--altura-tela)' }}>
       {/* caixinha ("Bola nova"): o nome dela no topo e o motivo embaixo do valor */}
       <Barra titulo={cobranca?.titulo ?? 'Pagar a pelada'} sub={cobranca?.titulo ? 'Caixinha da pelada' : (cobranca?.data ?? '')} />
+      {abas}
       <div className="conteudo">
         {erroAoAbrir && (
           <div role="status" className="panel pb" style={{ display: 'grid', gap: 10, textAlign: 'center', color: 'var(--navy)' }}>

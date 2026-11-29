@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { LuvaDoGoleiro } from '../components/LuvaDoGoleiro'
 import { Barra } from '../components/Barra'
 import { obterNuvem } from '../nuvem'
@@ -16,7 +16,8 @@ const celularAndroid = () => /android/i.test(navigator.userAgent)
  * Página do link da pelada (quem joga abre pelo grupo, sem instalar nada): entra com a conta ou só digita o nome.
  * A pessoa cai nos Confirmados; quem define a ordem de chegada é o organizador.
  */
-export function EntrarNaLista({ codigo }: { codigo: string }) {
+/** `abas`: as abas do link da pelada (Presença, Ao vivo, Pagar), embaixo da barra. */
+export function EntrarNaLista({ codigo, abas }: { codigo: string; abas?: ReactNode }) {
   const conta = useConta()
   const { apelido, salvar } = useDadosDoJogador()
   const [apelidoEditado, setApelidoEditado] = useState<string | null>(null)
@@ -76,6 +77,7 @@ export function EntrarNaLista({ codigo }: { codigo: string }) {
   return (
     <div className="scr" style={{ height: 'var(--altura-tela)' }}>
       <Barra titulo="Lista da pelada" sub={lista ? lista.data : ''} />
+      {abas}
       <div className="conteudo">
         {erroAoAbrir ? (
           <div className="panel pb" style={{ display: 'grid', gap: 10, textAlign: 'center', color: 'var(--navy)' }}>

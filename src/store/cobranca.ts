@@ -10,9 +10,10 @@ import type { Estado, Jogador, StatusPagamento } from '../types/pelada'
 import { dataHoje } from '../utils/formatar'
 import { enderecoDoSite } from '../utils/nativo'
 import { pixCopiaECola } from '../utils/pix'
+import { codigoDaPelada, linkDaPelada } from './linkDaPelada'
 import type { Pelada } from './usePelada'
 
-/** Endereço do link de pagamento (abre a página "Pagar a pelada"). */
+/** Endereço do link de pagamento da caixinha (abre a página "Pagar"); o da pelada é o link da pelada. */
 export const linkDePagamento = (codigo: string) => `${enderecoDoSite()}/?pagar=${codigo}`
 
 /** Dados da cobrança que vão para a nuvem. */
@@ -75,13 +76,14 @@ export function useCobranca(pelada: Pelada) {
     if (!nuvem) return null
     let c = estado.cobranca
     if (!c) {
-      c = novoCodigo()
+      // o mesmo código da lista e do ao vivo: um link só para a pelada inteira
+      c = codigoDaPelada(app) ?? novoCodigo()
       const novo = c
       aplicar((e) => ({ ...e, cobranca: novo }))
     }
     await nuvem.publicarCobranca(c, montarCobranca(estado))
-    return linkDePagamento(c)
-  }, [aplicar, estado])
+    return linkDaPelada(c)
+  }, [aplicar, estado, app])
 
   return { marcar, criarLink, codigo }
 }

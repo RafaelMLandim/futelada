@@ -8,7 +8,7 @@ import { QrCode } from './QrCode'
 type Tipo = 'acompanhar' | 'controle'
 
 const EXPLICACAO: Record<Tipo, string> = {
-  acompanhar: 'Quem abrir vê a fila, o jogo e a tabela ao vivo, sem login e sem poder mexer em nada.',
+  acompanhar: 'O link da pelada: o mesmo da lista e do pagamento. Quem abrir vê a fila, o jogo e a tabela ao vivo, sem login e sem poder mexer em nada.',
   controle: 'Para alguém marcar a pelada no seu lugar (por exemplo, se o seu celular vai descarregar). Quem abrir assume o controle e o seu celular passa a só acompanhar. Você retoma quando quiser.',
 }
 const MENSAGEM: Record<Tipo, string> = {

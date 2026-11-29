@@ -10,6 +10,7 @@ import type { AppState } from '../types/app'
 import { enderecoDoSite } from '../utils/nativo'
 import { carregar } from './armazenamento'
 import { useConta } from './conta'
+import { codigoDaPelada, linkDaPelada } from './linkDaPelada'
 import { useJogadoresDaTurma, useTurmas } from './turmas'
 import type { Pelada } from './usePelada'
 
@@ -17,9 +18,6 @@ import type { Pelada } from './usePelada'
 export const Compartilhamento = createContext<{ criarLinks: () => Promise<LinksDaPelada | null> } | null>(null)
 
 export type LinksDaPelada = { acompanhar: string; controle: string }
-
-/** Endereço do link para acompanhar a pelada (abre sem login). */
-export const linkParaAcompanhar = (codigo: string) => `${enderecoDoSite()}/?ver=${codigo}`
 /** Endereço do link para assumir o controle da pelada (com a chave; pede login). */
 export const linkDeControle = (codigo: string, chave: string) => `${enderecoDoSite()}/?controle=${codigo}&chave=${chave}`
 
@@ -117,12 +115,13 @@ export function useCompartilhamento(pelada: Pelada) {
     let atual = codigo
     let chave = app.chaveDeControle
     if (!atual || !chave) {
-      atual = novoCodigo()
+      // o mesmo código da lista e da cobrança: um link só para a pelada inteira
+      atual = codigoDaPelada(app) ?? novoCodigo()
       chave = novaChave()
       await nuvem.criarPeladaCompartilhada(atual, { app: { estado: app.estado, crono: app.crono }, nomeDoDono: eu?.nome ?? null }, chave)
       compartilhar(atual, chave)
     }
-    return { acompanhar: linkParaAcompanhar(atual), controle: linkDeControle(atual, chave) }
+    return { acompanhar: linkDaPelada(atual), controle: linkDeControle(atual, chave) }
   }, [codigo, app, eu, compartilhar])
 
   /** O dono retoma o controle: pega a pelada como está na nuvem (o que o outro celular marcou). */

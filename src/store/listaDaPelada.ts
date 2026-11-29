@@ -8,11 +8,8 @@ import { obterNuvem } from '../nuvem'
 import type { ConfirmadoNaLista } from '../nuvem/tipos'
 import type { Estado } from '../types/pelada'
 import { dataHoje, maiusculas } from '../utils/formatar'
-import { enderecoDoSite } from '../utils/nativo'
+import { codigoDaPelada, linkDaPelada } from './linkDaPelada'
 import type { Pelada } from './usePelada'
-
-/** Endereço do link da pelada (abre a tela "Entrar na lista"). */
-export const linkDaLista = (codigo: string) => `${enderecoDoSite()}/?lista=${codigo}`
 
 export function useListaDaPelada(pelada: Pelada, ativa: boolean, turma: readonly JogadorDaTurma[] = []) {
   const { app, aplicar } = pelada
@@ -37,14 +34,15 @@ export function useListaDaPelada(pelada: Pelada, ativa: boolean, turma: readonly
     if (!nuvem) return null
     let atual = app.estado.listaDaPelada ?? null
     if (!atual) {
-      atual = novoCodigo()
+      // o mesmo código do ao vivo e da cobrança: um link só para a pelada inteira
+      atual = codigoDaPelada(app) ?? novoCodigo()
       const novo = atual
       await nuvem.abrirLista(novo, dataHoje())
       codigoCriado.current = novo
       aplicar((estado) => ({ ...estado, listaDaPelada: novo }))
     }
-    return linkDaLista(atual)
-  }, [app.estado.listaDaPelada, aplicar])
+    return linkDaPelada(atual)
+  }, [app, aplicar])
 
   /**
    * O organizador se coloca nos Confirmados com a própria conta, como quem abre o link: o nome aparece para quem

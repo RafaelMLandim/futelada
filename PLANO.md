@@ -1425,3 +1425,17 @@ Decidido: a carta do torneio fica **separada** da pelada; quem foi digitado pelo
   - `peladaDaTurma.test.ts` (quem vê, quais estão rolando);
   - `testes-regras/isolamento.mjs` (listar só pelas próprias contas);
   - e2e no emulador com dois navegadores, com as contas `turma-*` de `testes-e2e/contas-do-emulador.json`.
+
+### 28.2 Um link só por pelada
+- **Um código só por pelada:** a lista (`listas/`), o ao vivo (`peladas/`) e a cobrança (`cobrancas/`) usam o mesmo código.
+  - Quem cria primeiro escolhe o código, e as outras partes reaproveitam: `codigoDaPelada(app)` em `src/store/linkDaPelada.ts`.
+- **O link é `?pelada=CÓDIGO`**, aberto sem login. A tela tem as abas **Presença · ● Ao vivo · Pagar**.
+  - Cada aba só aparece quando aquela parte existe na nuvem.
+  - O nome é "Presença", não "Lista", porque dentro do ao vivo a aba de baixo "Lista" é a fila do jogo.
+- **Aba que abre primeiro:** o ao vivo, se o jogo já começou ou acabou. Senão, a Presença. Senão, o que tiver.
+- **O link é o mesmo em todo lugar:** o "Link de presença" (Lista), o "Enviar o link" do campo pago e o "Acompanhar" do compartilhar.
+- **Saíram os links `?ver=` e `?lista=`** (eram de teste). O `?pagar=` ficou só para a caixinha, que não é de uma pelada.
+- **Teste e2e no emulador:**
+  - o organizador compartilha a presença e o link já tem o código do ao vivo;
+  - quem abre sem conta vê as abas Presença e Ao vivo, e depois Pagar, quando a cobrança existe;
+  - com o jogo rolando, o link abre direto no ao vivo.
