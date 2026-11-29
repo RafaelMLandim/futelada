@@ -232,6 +232,11 @@ export const pedirSenhaNova = onCall({ secrets: [SENHA_DO_ZOHO] }, async (req) =
   } catch (erro) {
     // sem conta com esse e-mail: a resposta é a mesma (não conta quem tem conta)
     if (erro?.code === 'auth/user-not-found' || erro?.code === 'auth/email-not-found') return { ok: true }
+    // conta sem e-mail no cadastro (entrou com o Google a partir do anônimo): não tem senha para trocar; responde igual
+    if (String(erro?.message ?? '').includes('Unable to create the email action link')) {
+      logger.warn('pedido de senha nova para conta sem e-mail no cadastro (Google)')
+      return { ok: true }
+    }
     // o próprio Firebase limita os links por e-mail (muitos pedidos seguidos): responde igual, sem mandar outro
     if (String(erro?.message ?? '').includes('RESET_PASSWORD_EXCEED_LIMIT') || JSON.stringify(erro?.cause ?? '').includes('RESET_PASSWORD_EXCEED_LIMIT')) {
       logger.warn('pedido de senha nova barrado pelo limite do Firebase')
