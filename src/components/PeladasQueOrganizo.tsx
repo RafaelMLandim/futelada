@@ -1,7 +1,7 @@
-// "Peladas que organizo" (PLANO.md, seção 28.6): as turmas da conta, com o dia, a hora e "Editar" (nome, dias,
-// hora e remover). Toda pelada nova pertence a uma turma (seção 15): no dia, ela aparece em "Peladas de hoje" com
-// "Começar"; nos outros dias, a própria linha da turma tem "Jogar hoje" (pelada extra, fora da agenda). Quem não
-// organiza nenhuma vê só "Organizar uma pelada", discreto.
+// "Peladas que organizo" (PLANO.md, seção 28.6): as turmas da conta, com o dia e a hora. Os três pontinhos de cada
+// turma (o mesmo padrão das opções do jogador na Lista) abrem "Jogar hoje" (pelada extra, fora da agenda; no dia
+// dela, o "Começar" fica em "Peladas de hoje") e "Editar turma" (nome, dias, hora e remover). Toda pelada nova
+// pertence a uma turma (seção 15). Quem não organiza nenhuma vê só "Organizar uma pelada", discreto.
 
 import { useState, type FormEvent } from 'react'
 import { nomeSugerido, resumoDasTurmas } from '../logic'
@@ -21,6 +21,7 @@ export function PeladasQueOrganizo({ aoComecar }: { aoComecar: (turma: string, c
   const { peladas } = useHistorico()
   const [criando, setCriando] = useState(false)
   const [editando, setEditando] = useState<Turma | null>(null)
+  const [opcoes, setOpcoes] = useState<Turma | null>(null)
   const [hoje] = useState(() => new Date())
 
   if (turmas === null) return <div className="vazio">Carregando as turmas…</div>
@@ -34,10 +35,7 @@ export function PeladasQueOrganizo({ aoComecar }: { aoComecar: (turma: string, c
   return (
     <section className="panel">
       <div className="ph">Peladas que organizo</div>
-      {turmas.map((turma) => {
-        // hoje é dia dela: o "Começar" já está em "Peladas de hoje"; nos outros dias, "Jogar hoje" faz uma pelada extra
-        const ehHoje = temHorario(turma) && ehDiaDePelada(turma, hoje)
-        return (
+      {turmas.map((turma) => (
         <div key={turma.id} className="tr" style={{ minHeight: 56, padding: '8px 12px', color: 'var(--navy)', gap: 8 }}>
           <span style={{ flex: 1, minWidth: 0 }}>
             <span className="num" style={{ display: 'block', fontSize: 18, lineHeight: 1.1, textTransform: 'uppercase', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{turma.nome}</span>
@@ -45,19 +43,32 @@ export function PeladasQueOrganizo({ aoComecar }: { aoComecar: (turma: string, c
               {temHorario(turma) ? textoDoHorario(turma) : 'Sem dia e hora'} · {(peladasPorTurma.get(turma.id) ?? 0) ? qtd(peladasPorTurma.get(turma.id) ?? 0, 'pelada', 'peladas') : 'nenhuma pelada ainda'}
             </span>
           </span>
-          <button className="ib s" aria-label={`Editar ${turma.nome}`} title="Editar" onClick={() => setEditando(turma)}><Icone nome="editar" tamanho={18} /></button>
-          {ehHoje
-            ? <span className="tag" style={{ height: 30, fontSize: 14, flex: 'none' }}>É hoje ↑</span>
-            : <button className="tag t-y" style={{ height: 30, fontSize: 16, flex: 'none', border: 0, cursor: 'pointer' }} onClick={() => aoComecar(turma.id, false)}>Jogar hoje →</button>}
+          <button className="ib g" aria-label={`Opções de ${turma.nome}`} onClick={() => setOpcoes(turma)}><Icone nome="opcoes" tamanho={20} /></button>
         </div>
-        )
-      })}
-      <div className="pb" style={{ display: 'grid', gap: 8, justifyItems: 'center' }}>
-        {turmas.some((turma) => !(temHorario(turma) && ehDiaDePelada(turma, hoje))) && (
-          <div className="mut" style={{ fontSize: 13, textAlign: 'center' }}>Jogar hoje: uma pelada extra, fora dos dias da turma (vai para o mesmo histórico).</div>
-        )}
+      ))}
+      <div className="pb" style={{ display: 'grid', justifyItems: 'center' }}>
         <button className="chip" onClick={() => setCriando(true)}><Icone nome="mais" tamanho={16} /> Nova turma</button>
       </div>
+      {opcoes && (
+        <div className="modal" role="dialog" aria-modal="true" aria-label={`Opções de ${opcoes.nome}`} onClick={() => setOpcoes(null)}>
+          <section className="panel" style={{ color: 'var(--navy)', width: '100%', maxWidth: 360 }} onClick={(evento) => evento.stopPropagation()}>
+            <div className="ph">{opcoes.nome}{temHorario(opcoes) && <span className="sub">{textoDoHorario(opcoes)}</span>}</div>
+            <div className="pb" style={{ display: 'grid', gap: 10 }}>
+              {/* no dia dela, o "Começar" já está em "Peladas de hoje"; nos outros dias, uma pelada extra */}
+              {temHorario(opcoes) && ehDiaDePelada(opcoes, hoje)
+                ? <div className="mut" style={{ textAlign: 'center' }}>Hoje é dia dela: o <b>Começar</b> está em "Peladas de hoje".</div>
+                : (
+                  <>
+                    <button className="btn sm" onClick={() => { setOpcoes(null); aoComecar(opcoes.id, false) }}><Icone nome="play" tamanho={20} /> Jogar hoje</button>
+                    <div className="mut" style={{ fontSize: 13, textAlign: 'center', marginTop: -4 }}>Uma pelada extra, fora dos dias da turma. Vai para o mesmo histórico.</div>
+                  </>
+                )}
+              <button className="btn w sm" onClick={() => { setEditando(opcoes); setOpcoes(null) }}><Icone nome="editar" tamanho={20} /> Editar turma</button>
+              <button className="lnk" style={{ justifySelf: 'center' }} onClick={() => setOpcoes(null)}>Fechar</button>
+            </div>
+          </section>
+        </div>
+      )}
       {editando && <EditarTurma turma={editando} aoFechar={() => setEditando(null)} />}
     </section>
   )
