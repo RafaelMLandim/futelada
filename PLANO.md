@@ -1485,7 +1485,7 @@ Decidido: a carta do torneio fica **separada** da pelada; quem foi digitado pelo
 
 ### 28.5 Editar a turma: nome, dias e hora (29/11)
 - **"Editar"** abre uma janela com nome, dias e hora, e um **Salvar** que só salva, sem começar pelada.
-  - Fica em "Qual pelada é hoje?" (ao lado de Nova turma e Remover) e nos Ajustes da pelada, no quadro "Turma".
+  - Fica só em "Peladas que organizo" (28.6), fora da pelada. O quadro "Turma" que existia nos Ajustes saiu em 29/11: no meio do jogo, mudar a turma não ajuda e abre espaço para mexer sem querer.
   - Substituiu o "Mudar o dia ou a hora", que só salvava ao começar uma pelada.
 - **O id da turma nunca muda.** O histórico (`usuarios/{dono}/peladas`, campo `turma`), o ranking, o caixa e as cartas apontam para o id, e o nome é buscado na hora de mostrar.
   - A agenda e a pelada ao vivo têm cópias do nome, que são regravadas sozinhas.
