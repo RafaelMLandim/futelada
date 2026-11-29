@@ -39,8 +39,11 @@ android {
             if (arquivoDaChave.exists()) {
                 signingConfig signingConfigs.loja
             }
-            minifyEnabled false
-            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            // Encolhe e ofusca o código (R8) e remove recursos sem uso: a Play Store cobra
+            // pelo menos 25% de otimização. As regras dos plugins do Capacitor vêm junto deles.
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }
 }

@@ -1,21 +1,17 @@
-# Add project specific ProGuard rules here.
-# You can control the set of applied configuration files using the
-# proguardFiles setting in build.gradle.
-#
-# For more details, see
-#   http://developer.android.com/guide/developing/tools/proguard.html
+# Regras do app Dois ou Dez para o R8 (encolhimento e ofuscação da versão de loja).
+# As regras dos plugins do Capacitor e do Firebase já vêm dentro de cada biblioteca.
 
-# If your project uses WebView with JS, uncomment the following
-# and specify the fully qualified class name to the JavaScript interface
-# class:
-#-keepclassmembers class fqcn.of.javascript.interface.for.webview {
-#   public *;
-#}
+# Mantém número de linha nos relatórios de erro (o mapa de desofuscação vai junto do pacote).
+-keepattributes SourceFile,LineNumberTable
+-renamesourcefileattribute SourceFile
 
-# Uncomment this to preserve the line number information for
-# debugging stack traces.
-#-keepattributes SourceFile,LineNumberTable
+# Métodos chamados pelo JavaScript da WebView.
+-keepclassmembers class * {
+    @android.webkit.JavascriptInterface <methods>;
+}
 
-# If you keep the line number information, uncomment this to
-# hide the original source file name.
-#-renamesourcefileattribute SourceFile
+# Atividade principal declarada no manifesto.
+-keep class app.doisoudez.MainActivity { *; }
+
+# O plugin de login do Firebase cita o login do Facebook, que o app não usa (a biblioteca não vem junto).
+-dontwarn com.facebook.**
