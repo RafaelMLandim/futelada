@@ -251,6 +251,9 @@ export const pedirSenhaNova = onCall({ secrets: [SENHA_DO_ZOHO] }, async (req) =
   const senha = SENHA_DO_ZOHO.value().replace(/\x1b\[20[01]~/g, '').replace(/[^\x21-\x7e]/g, '')
   // smtp.zoho.com: é o que o Firebase usa com a mesma senha e funciona (o smtppro.zoho.com recusou)
   const correio = nodemailer.createTransport({ host: 'smtp.zoho.com', port: 465, secure: true, auth: { user: REMETENTE, pass: senha } })
-  await correio.sendMail({ from: `"Dois ou Dez" <${REMETENTE}>`, to: email, subject: mensagem.assunto, html: mensagem.html, text: mensagem.texto })
+  await correio.sendMail({
+    from: `"Dois ou Dez" <${REMETENTE}>`, to: email, subject: mensagem.assunto, html: mensagem.html, text: mensagem.texto,
+    attachments: [{ filename: 'dois-ou-dez.png', path: new URL('./logo-email.png', import.meta.url).pathname, cid: 'logo@doisoudez' }],
+  })
   return { ok: true }
 })

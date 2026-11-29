@@ -1528,6 +1528,7 @@ Decidido: a carta do torneio fica **separada** da pelada; quem foi digitado pelo
   - O SMTP do Zoho também foi configurado no painel: o e-mail padrão sai de `contato@newkairos.com.br`.
 - **A solução** é a recomendada na documentação do Firebase para controle total: a função `pedirSenhaNova` (functions/index.js) gera o link com `generatePasswordResetLink` e manda o e-mail do modelo `loja/email-redefinir-senha.html` pelo Zoho (`smtp.zoho.com`, 465, SSL, o mesmo que o SMTP do Firebase usa e funciona). A senha do segredo é limpa dos marcadores invisíveis de "colar" do terminal (ESC[200~), que faziam o Zoho recusar com 535. A página do link fica em português.
   - A senha de app do Zoho fica no segredo `ZOHO_SMTP_SENHA` (ninguém vê; revogável no Zoho).
+  - **A logo vai embutida** no e-mail (anexo `cid:logo@doisoudez`, `functions/logo-email.png`): imagem da internet o Gmail esconde no spam.
   - **A resposta é sempre "ok"**, com ou sem conta, para não revelar quem tem conta.
   - **Limite:** 3 pedidos por e-mail e 10 por celular, por hora, em `pedidosDeSenha/{e-mail embaralhado}`. Só o servidor lê e grava.
 - **No app,** o "Esqueci a senha" chama a função. Se ela falhar, manda o e-mail padrão do Firebase, então o botão nunca fica sem resposta.

@@ -37,5 +37,6 @@ test('mensagem: com o link e o e-mail, e sem deixar HTML entrar pelo e-mail', ()
   assert.ok(email.html.includes('fulano@exemplo.com'))
   assert.ok(email.texto.includes('oobCode=X'))
   assert.ok(!email.html.includes('%LINK%') && !email.html.includes('%EMAIL%'))
+  assert.ok(email.html.includes('src="cid:logo@doisoudez"')) // a logo vai embutida, não da internet
   assert.ok(montarEmail('<b>x</b>@y.com', 'https://l').html.includes('&lt;b&gt;x&lt;/b&gt;@y.com'))
 })

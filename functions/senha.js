@@ -27,7 +27,10 @@ export function registrarPedido(anteriores, agora, limite) {
 
 const escapar = (texto) => String(texto).replace(/[&<>"']/g, (letra) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[letra])
 
-/** O e-mail pronto: assunto, HTML (o modelo de loja/email-redefinir-senha.html) e o texto simples. */
+/**
+ * O e-mail pronto: assunto, HTML (o modelo de loja/email-redefinir-senha.html) e o texto simples. A logo vai embutida no
+ * e-mail (anexo cid:logo@doisoudez): imagem da internet o Gmail esconde no spam e em quem bloqueia imagens.
+ */
 export function montarEmail(email, link) {
   const emailSeguro = escapar(email)
   const linkSeguro = escapar(link)
@@ -38,7 +41,7 @@ export function montarEmail(email, link) {
     <tr>
       <td style="background:#10223a;padding:20px 24px;border-bottom:4px solid #ffd23f;">
         <table role="presentation" cellpadding="0" cellspacing="0"><tr>
-          <td style="padding-right:12px;"><img src="https://dois-ou-dez.web.app/icone-192.png" width="48" height="48" alt="Dois ou Dez" style="display:block;border-radius:10px;"></td>
+          <td style="padding-right:12px;"><img src="cid:logo@doisoudez" width="48" height="48" alt="Dois ou Dez" style="display:block;border-radius:10px;"></td>
           <td style="color:#ffd23f;font-size:22px;font-weight:bold;letter-spacing:1px;text-transform:uppercase;">Dois ou Dez</td>
         </tr></table>
       </td>
