@@ -144,8 +144,11 @@ export interface Nuvem {
   assumirControleDaPelada(codigo: string, chave: string | null, nome: string | null): Promise<boolean>
   /** Acompanha a pelada ao vivo (null = o código não existe). Não precisa de login (conta anônima). */
   ouvirPeladaCompartilhada(codigo: string, aoMudar: (dados: PeladaCompartilhada | null) => void, aoErro?: (erro: Error) => void): () => void
-  /** Dono: grava o dia e a hora da turma e a agenda (com as contas da turma) que a turma vê. */
-  salvarHorarioDaTurma(turma: string, horario: { dias: number[]; hora: string }, nomeDoDono: string | null): Promise<void>
+  /**
+   * Dono: muda o nome, os dias e a hora da turma e regrava a agenda (com as contas da turma) que a turma vê. O id da
+   * turma não muda: o histórico, o ranking, o caixa e as cartas apontam para ele (seção 28.5).
+   */
+  editarTurma(turma: string, dados: { nome: string; dias: number[]; hora: string }, nomeDoDono: string | null): Promise<void>
   /** As agendas das turmas em que a conta logada está (vazio sem login). */
   ouvirAgendas(aoMudar: (agendas: AgendaDaTurma[]) => void, aoErro?: (erro: Error) => void): () => void
   /** A lista do dia (código fixo, turma + data): quem é da turma cria, em nome do dono, para entrar nela. */

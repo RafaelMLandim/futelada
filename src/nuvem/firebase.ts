@@ -157,7 +157,7 @@ export function criarNuvemFirebase(): Nuvem {
   // agenda da turma (seção 28.4): o dia, a hora e as contas da turma, que quem é da turma lê
   const agenda = (turma: string) => doc(db, 'agendas', turma)
   /** Regrava a agenda da turma (só se ela tem dia e hora): as contas são as dos jogadores da turma ligados a uma conta. */
-  async function atualizarAgenda(dono: string, turma: string, horario?: { dias: number[]; hora: string }) {
+  async function atualizarAgenda(dono: string, turma: string, horario?: { nome?: string; dias: number[]; hora: string }) {
     const dados = (await getDoc(doc(turmas(dono), turma)).catch(() => null))?.data() as Omit<Turma, 'id'> | undefined
     const dias = horario?.dias ?? dados?.dias
     const hora = horario?.hora ?? dados?.hora
@@ -165,7 +165,7 @@ export function criarNuvemFirebase(): Nuvem {
     const jogadores = (await getDocs(jogadoresDaTurma(dono, turma))).docs.map((d) => d.data() as JogadorDaTurma)
     const contas = [...new Set(jogadores.flatMap((jogador) => (jogador.conta && !jogador.arquivado && jogador.conta !== dono ? [jogador.conta] : [])))].sort().slice(0, 300)
     const nomeDoDono = auth.currentUser ? perfil(auth.currentUser).nome : null
-    const nova: Omit<AgendaDaTurma, 'turma'> = { dono, nomeDoDono, nomeDaTurma: dados.nome, dias, hora, contas }
+    const nova: Omit<AgendaDaTurma, 'turma'> = { dono, nomeDoDono, nomeDaTurma: horario?.nome ?? dados.nome, dias, hora, contas }
     await setDoc(agenda(turma), puro(nova))
   }
   /** Acompanha uma coleção do perfil de quem está logado (refaz ao entrar/sair; vazio sem login). */
@@ -838,10 +838,10 @@ export function criarNuvemFirebase(): Nuvem {
       await lote.commit()
       void atualizarAgenda(dono, turma).catch(() => null)
     },
-    async salvarHorarioDaTurma(turma, horario, nomeDoDono) {
+    async editarTurma(turma, dados, nomeDoDono) {
       const dono = await uid()
-      await setDoc(doc(turmas(dono), turma), puro(horario), { merge: true })
-      await atualizarAgenda(dono, turma, horario)
+      await setDoc(doc(turmas(dono), turma), puro(dados), { merge: true })
+      await atualizarAgenda(dono, turma, dados)
       if (nomeDoDono) await updateDoc(agenda(turma), { nomeDoDono }).catch(() => null)
     },
     ouvirAgendas(aoMudar, aoErro) {

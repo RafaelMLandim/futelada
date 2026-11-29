@@ -126,7 +126,6 @@ export function PeladaApp() {
                 setTurmaEscolhida(true)
               }} />
             </section>
-            <button className="lnk" style={{ justifySelf: 'center', color: '#fff' }} onClick={() => voltarAoInicio?.()}>Voltar ao início</button>
           </div>
         </div>
       )

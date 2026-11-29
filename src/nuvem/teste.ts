@@ -219,9 +219,9 @@ export function criarNuvemDeTeste(servidor: string): Nuvem {
     },
     // a nuvem de teste não tem contas: ninguém vê a pelada da turma sem o link
     async mostrarParaATurma() {},
-    async salvarHorarioDaTurma(turma, horario) {
+    async editarTurma(turma, dados) {
       const d = local.ler()
-      local.salvar({ ...d, turmas: d.turmas.map((t) => (t.id === turma ? { ...t, ...horario } : t)) })
+      local.salvar({ ...d, turmas: d.turmas.map((t) => (t.id === turma ? { ...t, ...dados } : t)) })
     },
     ouvirAgendas(aoMudar) { aoMudar([]); return () => {} },
     async abrirListaDoDia() {},

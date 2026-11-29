@@ -4,7 +4,8 @@
 
 import { useState, type FormEvent } from 'react'
 import { nomeSugerido, peladasDaTurma, resumoDasTurmas, textoDoDia } from '../logic'
-import { NOMES_DOS_DIAS, temHorario, textoDoHorario, type Horario } from '../logic/agenda'
+import { temHorario, textoDoHorario, type Horario } from '../logic/agenda'
+import { EditarTurma, EscolherHorario } from './EditarTurma'
 import { useConta, useHistorico } from '../store/conta'
 import { useTurmas } from '../store/turmas'
 import { useConfirmar } from '../utils/confirmacao'
@@ -21,12 +22,12 @@ const qtd = (numero: number, um: string, varios: string) => `${numero} ${numero 
 export function QualPeladaHoje({ atual = null, podeRemover = false, aoEscolher, aoFechar }: {
   atual?: string | null; podeRemover?: boolean; aoEscolher: (turma: string, criadaAgora: boolean) => void; aoFechar?: () => void
 }) {
-  const { turmas, criar, remover, salvarHorario } = useTurmas()
+  const { turmas, criar, remover, editar } = useTurmas()
   const { peladas } = useHistorico()
   const conta = useConta()
   // dia e hora (seção 28.4): na turma nova, já vem o dia de hoje; a hora a pessoa escolhe
   const [horario, setHorario] = useState<Horario>(() => ({ dias: [new Date().getDay()], hora: '' }))
-  const [mudandoHorario, setMudandoHorario] = useState(false)
+  const [editando, setEditando] = useState(false)
   const confirmar = useConfirmar()
   const [marcada, setMarcada] = useState<string | null>(atual)
   const [nova, setNova] = useState<string | null>(null)
@@ -42,8 +43,8 @@ export function QualPeladaHoje({ atual = null, podeRemover = false, aoEscolher, 
   const escolhida = marcada ?? (resumos.length === 1 ? resumos[0].id : null)
   const nomeDaEscolhida = resumos.find((turma) => turma.id === escolhida)?.nome
   const turmaEscolhida = turmas.find((turma) => turma.id === escolhida)
-  // o horário que vale para a escolhida: o que está sendo mudado (ou pedido) ou o que ela já tem
-  const horarioDaEscolhida: Horario = mudandoHorario || !temHorario(turmaEscolhida) ? horario : { dias: turmaEscolhida.dias, hora: turmaEscolhida.hora }
+  // o horário que vale para a escolhida: o que ela já tem, ou o que está sendo pedido (turma de antes da seção 28.4)
+  const horarioDaEscolhida: Horario = temHorario(turmaEscolhida) ? { dias: turmaEscolhida.dias, hora: turmaEscolhida.hora } : horario
 
   const criarTurma = async (evento: FormEvent) => {
     evento.preventDefault()
@@ -55,7 +56,7 @@ export function QualPeladaHoje({ atual = null, podeRemover = false, aoEscolher, 
     const id = await criar(limpo).catch(() => null)
     setCriando(false)
     if (!id) return setAviso('Não deu para criar a turma. Confira a internet e tente de novo.')
-    void salvarHorario(id, horario, conta.perfil?.nome ?? null).catch(() => null)
+    void editar(id, { nome: limpo, ...horario }, conta.perfil?.nome ?? null).catch(() => null)
     aoEscolher(id, true)
   }
   const removerTurma = () => {
@@ -97,7 +98,7 @@ export function QualPeladaHoje({ atual = null, podeRemover = false, aoEscolher, 
       <div role="radiogroup" aria-label="Turmas" style={{ display: 'grid', gap: 10 }}>
         {resumos.map((turma) => (
           <button key={turma.id} type="button" role="radio" aria-checked={turma.id === escolhida}
-            className={'turma-opcao' + (turma.id === escolhida ? ' escolhida' : '')} onClick={() => { setMarcada(turma.id); setMudandoHorario(false) }}>
+            className={'turma-opcao' + (turma.id === escolhida ? ' escolhida' : '')} onClick={() => setMarcada(turma.id)}>
             <span className="marca">{turma.id === escolhida && <Icone nome="certo" tamanho={16} />}</span>
             <span>
               <b>{turma.nome}</b>
@@ -111,52 +112,30 @@ export function QualPeladaHoje({ atual = null, podeRemover = false, aoEscolher, 
           </button>
         ))}
       </div>
-      {/* a turma escolhida sem dia e hora (as de antes da seção 28.4) pede uma vez; com, dá para mudar */}
-      {escolhida && (!temHorario(turmaEscolhida) || mudandoHorario) && (
+      {/* a turma escolhida sem dia e hora (as de antes da seção 28.4) pede uma vez; com, muda em "Editar" */}
+      {escolhida && !temHorario(turmaEscolhida) && (
         <div style={{ display: 'grid', gap: 8 }}>
           <div style={{ fontWeight: 600 }}>Quando é essa pelada?</div>
-          <EscolherHorario horario={horarioDaEscolhida} aoMudar={(novo) => { setHorario(novo); setMudandoHorario(true) }} />
+          <EscolherHorario horario={horarioDaEscolhida} aoMudar={setHorario} />
         </div>
-      )}
-      {escolhida && temHorario(turmaEscolhida) && !mudandoHorario && (
-        <button className="lnk" style={{ justifySelf: 'center' }} onClick={() => { setHorario({ dias: turmaEscolhida.dias, hora: turmaEscolhida.hora }); setMudandoHorario(true) }}>
-          Mudar o dia ou a hora
-        </button>
       )}
       <button className="btn" disabled={!escolhida || !temHorario(horarioDaEscolhida)} onClick={() => {
         if (!escolhida) return
-        if (mudandoHorario || !temHorario(turmaEscolhida)) void salvarHorario(escolhida, horarioDaEscolhida, conta.perfil?.nome ?? null).catch(() => null)
+        if (turmaEscolhida && !temHorario(turmaEscolhida)) void editar(escolhida, { nome: turmaEscolhida.nome, ...horarioDaEscolhida }, conta.perfil?.nome ?? null).catch(() => null)
         aoEscolher(escolhida, false)
       }}>
         {escolhida && resumos.length > 1 ? `Continuar · ${nomeDaEscolhida}` : 'Continuar'}
       </button>
       <div className="row" style={{ justifyContent: 'center', gap: 10 }}>
         <button className="chip" onClick={() => { setNova(''); setAviso(null) }}><Icone nome="mais" tamanho={16} /> Nova turma</button>
+        {turmaEscolhida && <button className="chip" onClick={() => setEditando(true)}><Icone nome="editar" tamanho={16} /> Editar</button>}
         {podeRemover && escolhida && (
           <button className="chip" style={{ color: 'var(--vermelho)' }} onClick={removerTurma}><Icone nome="lixo" tamanho={16} /> Remover</button>
         )}
       </div>
       {aoFechar && <button className="lnk" style={{ justifySelf: 'center' }} onClick={aoFechar}>Fechar</button>}
+      {editando && turmaEscolhida && <EditarTurma turma={turmaEscolhida} aoFechar={() => setEditando(false)} />}
     </div>
   )
 }
 
-/** Os dias da semana (pode mais de um: a mesma turma joga segunda e quinta) e a hora da pelada. */
-function EscolherHorario({ horario, aoMudar }: { horario: Horario; aoMudar: (horario: Horario) => void }) {
-  const alternar = (dia: number) => aoMudar({ ...horario, dias: horario.dias.includes(dia) ? horario.dias.filter((item) => item !== dia) : [...horario.dias, dia].sort((a, b) => a - b) })
-  return (
-    <div style={{ display: 'grid', gap: 8 }}>
-      <div role="group" aria-label="Dias da pelada" style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 4 }}>
-        {NOMES_DOS_DIAS.map((nome, dia) => (
-          <button key={nome} type="button" aria-pressed={horario.dias.includes(dia)} className={'btn sm' + (horario.dias.includes(dia) ? '' : ' w')}
-            style={{ padding: 0, fontSize: 13 }} onClick={() => alternar(dia)}>{nome}</button>
-        ))}
-      </div>
-      <label className="row" style={{ gap: 8 }}>
-        <span style={{ fontWeight: 600 }}>Hora</span>
-        <input className="inp" type="time" aria-label="Hora da pelada" value={horario.hora} style={{ flex: 1 }}
-          onChange={(evento) => aoMudar({ ...horario, hora: evento.target.value })} />
-      </label>
-    </div>
-  )
-}

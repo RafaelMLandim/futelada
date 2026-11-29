@@ -25,10 +25,10 @@ export function useTurmas() {
   }, [])
   const criar = useCallback(async (nome: string) => (await obterNuvem())!.criarTurma(nome.trim()), [])
   const remover = useCallback(async (turma: string, peladas: string[]) => (await obterNuvem())?.removerTurma(turma, peladas), [])
-  /** Dia e hora da turma (seção 28.4): grava na turma e na agenda que a turma vê. */
-  const salvarHorario = useCallback(async (turma: string, horario: Horario, nomeDoDono: string | null) =>
-    (await obterNuvem())?.salvarHorarioDaTurma(turma, horario, nomeDoDono), [])
-  return { turmas, criar, remover, salvarHorario }
+  /** Nome, dias e hora da turma (seções 28.4 e 28.5): grava na turma e na agenda que a turma vê. O id não muda. */
+  const editar = useCallback(async (turma: string, dados: Horario & { nome: string }, nomeDoDono: string | null) =>
+    (await obterNuvem())?.editarTurma(turma, dados, nomeDoDono), [])
+  return { turmas, criar, remover, editar }
 }
 
 /** Jogadores de uma turma (vazio sem turma). */

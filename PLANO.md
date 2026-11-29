@@ -1482,3 +1482,17 @@ Decidido: a carta do torneio fica **separada** da pelada; quem foi digitado pelo
 - **Próximas peladas** (29/11): abaixo de "Peladas de hoje" aparecem as peladas das turmas nos próximos 6 dias, sem a de hoje e da mais perto para a mais longe ("PELADA DA FIRMA · Ter, 01/12 · 19h").
   - É só informação, sem botão: a lista abre no dia.
   - No início, sem pelada hoje, a "Pelada do dia" mostra "Próxima: PELADA X · Qui, 03/12 · 20h".
+
+### 28.5 Editar a turma: nome, dias e hora (29/11)
+- **"Editar"** abre uma janela com nome, dias e hora, e um **Salvar** que só salva, sem começar pelada.
+  - Fica em "Qual pelada é hoje?" (ao lado de Nova turma e Remover) e nos Ajustes da pelada, no quadro "Turma".
+  - Substituiu o "Mudar o dia ou a hora", que só salvava ao começar uma pelada.
+- **O id da turma nunca muda.** O histórico (`usuarios/{dono}/peladas`, campo `turma`), o ranking, o caixa e as cartas apontam para o id, e o nome é buscado na hora de mostrar.
+  - A agenda e a pelada ao vivo têm cópias do nome, que são regravadas sozinhas.
+  - Não deixa usar o nome de outra turma do mesmo dono.
+- **Teste e2e no emulador** (29/11):
+  - encerrou uma pelada da PELADA DE DOMINGO (1 partida, Edu 2 gols);
+  - trocou para PELADA DE SEGUNDA e somou a segunda nos dias.
+  - **Na nuvem:** a pelada do histórico continua com `turma = turmaDomingo` (o id), e a turma segue com os mesmos 9 jogadores.
+  - **Na tela:** o Histórico mostra "PELADA DE SEGUNDA · 1 pelada", com a mesma pelada. O jogador vê o nome novo e a segunda nas próximas.
+- **Saiu o link "Voltar ao início"** embaixo de "Qual pelada é hoje?". Para voltar, há a logo do topo e o voltar do celular.

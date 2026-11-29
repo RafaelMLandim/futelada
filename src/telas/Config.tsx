@@ -9,6 +9,9 @@ import { Icone } from '../components/Icone'
 import { Passo } from '../components/Passo'
 import { LADOS, alterarLinha, definirColete, definirGoleiros, passarParaALinha } from '../logic'
 import type { Pelada } from '../store/usePelada'
+import { useTurmas } from '../store/turmas'
+import { EditarTurma } from '../components/EditarTurma'
+import { temHorario, textoDoHorario } from '../logic/agenda'
 import type { Config as Cfg } from '../types/pelada'
 import { apitoInicio } from '../utils/sons'
 import { COLETES } from '../utils/cores'
@@ -34,6 +37,10 @@ export function Config({ pelada, onPronto, onCancelar }: { pelada: Pelada; onPro
   /** "120", "120,50" → número (vazio = 0) */
   const numero = (texto: string) => Math.max(0, Number(texto.replace(/[^\d,.]/g, '').replace(',', '.')) || 0)
   const linha = (n: number) => aplicar((e) => alterarLinha(e, limitar(n, 2, 11)))
+  // a turma desta pelada (seção 28.5): o nome, os dias e a hora, com "Editar" (o histórico continua ligado a ela)
+  const { turmas } = useTurmas()
+  const turmaDaPelada = turmas?.find((turma) => turma.id === cfg.turma) ?? null
+  const [editandoTurma, setEditandoTurma] = useState(false)
   const [goleiro, setGoleiro] = useState('')
   const [repetido, setRepetido] = useState<string | null>(null)
   const addGoleiro = (ev: FormEvent) => {
@@ -53,6 +60,19 @@ export function Config({ pelada, onPronto, onCancelar }: { pelada: Pelada; onPro
     <div className="scr">
       <Barra titulo={app.iniciada ? 'Ajustes' : 'Nova pelada'} sub={dataHoje()} />
       <div className="conteudo">
+        {turmaDaPelada && (
+          <section className="panel">
+            <div className="ph">Turma</div>
+            <div className="pb row" style={{ gap: 10, color: 'var(--navy)' }}>
+              <span style={{ flex: 1, minWidth: 0 }}>
+                <b style={{ display: 'block' }}>{turmaDaPelada.nome}</b>
+                <span className="mut" style={{ fontSize: 13 }}>{temHorario(turmaDaPelada) ? textoDoHorario(turmaDaPelada) : 'Sem dia e hora'}</span>
+              </span>
+              <button className="chip" onClick={() => setEditandoTurma(true)}><Icone nome="editar" tamanho={16} /> Editar</button>
+            </div>
+            {editandoTurma && <EditarTurma turma={turmaDaPelada} aoFechar={() => setEditandoTurma(false)} />}
+          </section>
+        )}
         <section className="panel">
           <div className="ph">Jogadores na linha<span className="tag t-y">+ goleiro</span></div>
           <div className="pb" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
