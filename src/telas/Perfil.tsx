@@ -263,7 +263,7 @@ export function Perfil({ carta = 'pelada' }: { carta?: 'pelada' | 'torneio' } = 
                   <Icone nome="lixo" tamanho={20} /> Remover foto
                 </button>
               )}
-              <button className="lnk" style={{ justifySelf: 'center' }} onClick={() => setEditando(false)}>Fechar</button>
+              <button className="btn w sm" onClick={() => setEditando(false)}>Fechar</button>
             </div>
           </section>
         </div>
@@ -282,7 +282,7 @@ export function Perfil({ carta = 'pelada' }: { carta?: 'pelada' | 'torneio' } = 
               </ul>
               <span className="mut" style={{ lineHeight: 1.35 }}>Já tem uma foto sem fundo? Ela entra do jeito que está.</span>
               <button className="btn" onClick={() => { setDicaDaFoto(false); seletor.current?.click() }}><Icone nome="camera" tamanho={20} /> Escolher foto</button>
-              <button className="lnk" style={{ justifySelf: 'center' }} onClick={() => setDicaDaFoto(false)}>Fechar</button>
+              <button className="btn w sm" onClick={() => setDicaDaFoto(false)}>Fechar</button>
             </div>
           </section>
         </div>

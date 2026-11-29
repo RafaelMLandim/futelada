@@ -246,7 +246,7 @@ export function Lista({ pelada, cobranca, onApitar }: { pelada: Pelada; cobranca
                 <button className="btn sm" disabled={!meuNome} onClick={() => meIncluir(false, true)}>{meuNomeSemConta ? 'Sou eu' : 'Na linha'}</button>
                 <button className="btn sm w" disabled={!meuNome} onClick={() => meIncluir(!meuNomeSemConta, false)}>{meuNomeSemConta ? 'Não, outro' : 'No gol'}</button>
               </div>
-              <button className="lnk" style={{ justifySelf: 'center' }} onClick={() => setMeIncluindo(false)}>Fechar</button>
+              <button className="btn w sm" onClick={() => setMeIncluindo(false)}>Fechar</button>
             </div>
           </section>
         </div>
@@ -434,7 +434,7 @@ export function Lista({ pelada, cobranca, onApitar }: { pelada: Pelada; cobranca
               {opcoes.tipo === 'jogador' && estado.vieramDoLink?.[opcoes.id] && !estado.emCampo && estado.historico.length === 0 && (
                 <button className="btn w sm" onClick={() => { setOpcoes(null); link.voltarParaConfirmados(opcoes.id) }}>↩ Voltar para os confirmados</button>
               )}
-              <button className="lnk" style={{ justifySelf: 'center' }} onClick={() => setOpcoes(null)}>Fechar</button>
+              <button className="btn w sm" onClick={() => setOpcoes(null)}>Fechar</button>
             </div>
           </section>
         </div>
@@ -463,7 +463,7 @@ export function Lista({ pelada, cobranca, onApitar }: { pelada: Pelada; cobranca
               })}
             </div>
             <div className="pb" style={{ display: 'grid' }}>
-              <button className="lnk" style={{ justifySelf: 'center' }} onClick={() => setMudando(null)}>Cancelar</button>
+              <button className="btn w sm" onClick={() => setMudando(null)}>Cancelar</button>
             </div>
           </section>
         </div>

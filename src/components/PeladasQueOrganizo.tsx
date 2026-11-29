@@ -64,7 +64,7 @@ export function PeladasQueOrganizo({ aoComecar }: { aoComecar: (turma: string, c
                   ? 'Hoje é dia dela: é o mesmo "Começar" de "Peladas de hoje".'
                   : 'Hoje não é dia dela: começa uma pelada extra, que vai para o mesmo histórico.'}
               </div>
-              <button className="lnk" style={{ justifySelf: 'center' }} onClick={() => setOpcoes(null)}>Fechar</button>
+              <button className="btn w sm" onClick={() => setOpcoes(null)}>Fechar</button>
             </div>
           </section>
         </div>
@@ -115,7 +115,7 @@ function NovaTurma({ turmas, aoCriar, aoVoltar }: { turmas: Turma[]; aoCriar: (t
         <EscolherHorario horario={horario} aoMudar={(novo) => { setHorario(novo); setAviso(null) }} />
         {aviso && <div role="status" style={{ color: 'var(--vermelho)', fontWeight: 600 }}>{aviso}</div>}
         <button className="btn" type="submit" disabled={!nome.trim() || !temHorario(horario) || salvando}>{salvando ? 'Criando…' : 'Criar e começar'}</button>
-        <button className="lnk" type="button" style={{ justifySelf: 'center' }} onClick={aoVoltar}>Voltar</button>
+        <button className="btn w sm" type="button" onClick={aoVoltar}>Voltar</button>
       </form>
     </section>
   )
