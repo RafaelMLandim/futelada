@@ -1386,3 +1386,10 @@ Decidido: a carta do torneio fica **separada** da pelada; quem foi digitado pelo
   Número de time que já jogou não é reaproveitado. Peladas antigas do histórico ficam como estavam.
 - **"Me incluir" antes de apitar:** o organizador entra nos **Confirmados do link** (todo mundo vê o nome e o total),
   e não direto na fila. Na chegada, "Chegou" como qualquer um. Depois de começar, continua entrando direto na fila.
+
+## 27. Código Android otimizado (versão 1.0.26 só no Android, 29/11/2026)
+- **R8 ligado na versão de loja:** a Play Store avisou que a otimização do código estava em 4% (mínimo 25%, prazo fev/2027).
+  Agora o código é encolhido e ofuscado (cerca de 53% das classes) e os recursos sem uso saem do pacote (11,9 MB → 10,3 MB).
+- O mapa de desofuscação vai dentro do pacote: os relatórios de erro no Play Console continuam legíveis.
+- Os plugins (cronômetro, login do Firebase, RevenueCat, compartilhar) mantêm os nomes, porque o Capacitor os acha pelo nome.
+- Primeiro no teste fechado: conferir login com Google, cronômetro com apito, compartilhar e compras antes da produção.
