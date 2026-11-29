@@ -12,6 +12,9 @@ import { codigoValido, idDaPeladaNaCarta, jogadoresDoTorneioValidos, jogadoresVa
 import { denunciaValida, deveRemover, idDaDenuncia } from './denuncia.js'
 import { quemRecebe, resumoDoHistoricoValido } from './historico.js'
 import { aplicarEvento } from './plano.js'
+import { getAuth } from 'firebase-admin/auth'
+import nodemailer from 'nodemailer'
+import { chaveDoEmail, emailValido, montarEmail, PEDIDOS_POR_HORA, registrarPedido } from './senha.js'
 
 initializeApp()
 const db = getFirestore()
@@ -192,3 +195,49 @@ async function fecharBolao(codigo) {
 }
 export const fecharBolaoNoInicio = onDocumentCreated('torneios/{codigo}/partidas/{jogo}', (evento) => fecharBolao(evento.params.codigo))
 export const fecharBolaoNoResultado = onDocumentCreated('torneios/{codigo}/resultados/{jogo}', (evento) => fecharBolao(evento.params.codigo))
+
+// ---- senha nova (PLANO.md, seção 30) ----
+/** Senha de app do Zoho (contato@newkairos.com.br): só para o servidor mandar e-mails. Revogável no Zoho. */
+const SENHA_DO_ZOHO = defineSecret('ZOHO_SMTP_SENHA')
+const REMETENTE = 'contato@newkairos.com.br'
+
+/**
+ * "Esqueci a senha": gera o link de redefinição do Firebase e manda o e-mail com a cara do Dois ou Dez pelo Zoho.
+ * Responde sempre { ok: true } (com ou sem conta), para ninguém descobrir quais e-mails têm conta. Limite: 3 pedidos
+ * por e-mail e 10 por celular, por hora (o botão não vira máquina de mandar e-mail para os outros).
+ */
+export const pedirSenhaNova = onCall({ secrets: [SENHA_DO_ZOHO] }, async (req) => {
+  const email = emailValido(req.data?.email)
+  if (!email) throw new HttpsError('invalid-argument', 'E-mail inválido.')
+  const aparelho = req.auth?.uid ?? req.rawRequest?.ip ?? 'sem-identificacao'
+  const agora = Date.now()
+  const permitido = await db.runTransaction(async (t) => {
+    const porEmail = db.doc(`pedidosDeSenha/${chaveDoEmail(email)}`)
+    const porAparelho = db.doc(`pedidosDeSenha/aparelho-${chaveDoEmail(aparelho)}`)
+    const [doEmail, doAparelho] = await Promise.all([t.get(porEmail), t.get(porAparelho)])
+    const pedidoDoEmail = registrarPedido(doEmail.data()?.pedidos, agora, PEDIDOS_POR_HORA.email)
+    const pedidoDoAparelho = registrarPedido(doAparelho.data()?.pedidos, agora, PEDIDOS_POR_HORA.aparelho)
+    if (!pedidoDoEmail.pode || !pedidoDoAparelho.pode) return false
+    t.set(porEmail, { pedidos: pedidoDoEmail.pedidos })
+    t.set(porAparelho, { pedidos: pedidoDoAparelho.pedidos })
+    return true
+  })
+  if (!permitido) {
+    logger.warn('pedido de senha nova barrado pelo limite')
+    return { ok: true }
+  }
+  let link
+  try {
+    link = await getAuth().generatePasswordResetLink(email)
+  } catch (erro) {
+    // sem conta com esse e-mail: a resposta é a mesma (não conta quem tem conta)
+    if (erro?.code === 'auth/user-not-found' || erro?.code === 'auth/email-not-found') return { ok: true }
+    throw erro
+  }
+  // a página do link em português
+  link = /[?&]lang=/.test(link) ? link.replace(/([?&]lang=)[^&]*/, '$1pt-BR') : `${link}&lang=pt-BR`
+  const mensagem = montarEmail(email, link)
+  const correio = nodemailer.createTransport({ host: 'smtp.zoho.com', port: 465, secure: true, auth: { user: REMETENTE, pass: SENHA_DO_ZOHO.value().trim() } })
+  await correio.sendMail({ from: `"Dois ou Dez" <${REMETENTE}>`, to: email, subject: mensagem.assunto, html: mensagem.html, text: mensagem.texto })
+  return { ok: true }
+})

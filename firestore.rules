@@ -27,6 +27,10 @@ service cloud.firestore {
     match /denuncias/{id} {
       allow read, write: if false;
     }
+    // Limite dos pedidos de senha nova (PLANO.md, seção 30): só o servidor (função pedirSenhaNova).
+    match /pedidosDeSenha/{id} {
+      allow read, write: if false;
+    }
     // A carta: só o servidor grava; o dono só lê (o jogador não edita os próprios números).
     match /cartas/{uid}/peladas/{pelada} {
       allow read: if request.auth != null && request.auth.uid == uid;

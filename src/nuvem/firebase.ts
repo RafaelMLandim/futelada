@@ -710,6 +710,16 @@ export function criarNuvemFirebase(): Nuvem {
       await signInWithEmailAndPassword(auth, email, senha)
     },
     async redefinirSenha(email) {
+      // o servidor manda o e-mail com a cara do Dois ou Dez, pelo Zoho (seção 30); se ele falhar, vai o e-mail padrão do Firebase
+      try {
+        await logado
+        const pedirSenhaNova = await funcaoDoServidor<{ email: string }, { ok: boolean }>('pedirSenhaNova')
+        await pedirSenhaNova({ email: email.trim() })
+        return
+      } catch (erro) {
+        if ((erro as { code?: string }).code === 'functions/invalid-argument') throw Object.assign(new Error('e-mail inválido'), { code: 'auth/invalid-email' })
+        console.error('Não deu para pedir a senha nova pelo servidor; vai o e-mail padrão', erro)
+      }
       auth.languageCode = 'pt-BR' // o e-mail do Firebase sai em português
       await sendPasswordResetEmail(auth, email)
     },

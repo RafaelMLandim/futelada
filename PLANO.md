@@ -1521,3 +1521,14 @@ Decidido: a carta do torneio fica **separada** da pelada; quem foi digitado pelo
   - as regras do Firestore (agendas, listas do dia, listar peladas pelas contas, passar o controle);
   - o site (dois-ou-dez.web.app).
 - App 1.0.27: Android versionCode 28, enviado ao teste fechado primeiro. iPhone 1.0.27 pelo Codemagic (disparo manual no painel).
+
+## 30. E-mail de senha nova com a cara do Dois ou Dez (29/11/2026)
+- **O problema:** o Firebase não deixa mudar o assunto e o texto do modelo de e-mail deste projeto. Ele responde `EMAIL_TEMPLATE_UPDATE_NOT_ALLOWED` mesmo com SMTP próprio, sem explicar o motivo.
+  - Deu para mudar no painel: o nome do remetente ("Dois ou Dez"), o "Responder para" (`contato@newkairos.com.br`), o idioma (português) e o nome público do projeto (era `project-908586591174`).
+  - O SMTP do Zoho também foi configurado no painel: o e-mail padrão sai de `contato@newkairos.com.br`.
+- **A solução** é a recomendada na documentação do Firebase para controle total: a função `pedirSenhaNova` (functions/index.js) gera o link com `generatePasswordResetLink` e manda o e-mail do modelo `loja/email-redefinir-senha.html` pelo Zoho (`smtp.zoho.com`, 465, SSL). A página do link fica em português.
+  - A senha de app do Zoho fica no segredo `ZOHO_SMTP_SENHA` (ninguém vê; revogável no Zoho).
+  - **A resposta é sempre "ok"**, com ou sem conta, para não revelar quem tem conta.
+  - **Limite:** 3 pedidos por e-mail e 10 por celular, por hora, em `pedidosDeSenha/{e-mail embaralhado}`. Só o servidor lê e grava.
+- **No app,** o "Esqueci a senha" chama a função. Se ela falhar, manda o e-mail padrão do Firebase, então o botão nunca fica sem resposta.
+- **Testes:** `functions/test/senha.teste.js` (e-mail, limite, mensagem sem HTML injetado).
