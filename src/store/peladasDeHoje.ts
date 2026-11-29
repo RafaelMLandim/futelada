@@ -63,12 +63,15 @@ function useAgendas() {
 /** Pelada que ainda vai acontecer (outro dia): só para saber, a presença abre no dia. */
 export type ProximaPelada = { chave: string; nome: string; data: Date; quando: string; hora: string; nomeDoDono: string | null; minha: boolean }
 
-/** As próximas peladas das turmas desta conta, nos próximos 6 dias, da mais perto para a mais longe (null = carregando). */
+/**
+ * A próxima pelada de cada turma desta conta (uma linha por turma, seção 28.6), depois de hoje e em até 7 dias, da
+ * mais perto para a mais longe (null = carregando). Só a próxima: a semana inteira de quem joga em várias turmas ficava longa.
+ */
 export function useProximasPeladas(): ProximaPelada[] | null {
   const { agendas, agora, eu } = useAgendas()
   const dia = agora.toDateString()
   return useMemo(() => agendas && agendas
-    .flatMap((agenda) => proximasDatas(agenda, new Date(dia)).map((data) => ({
+    .flatMap((agenda) => proximasDatas(agenda, new Date(dia), 7).slice(0, 1).map((data) => ({
       chave: `${agenda.turma}-${data.getTime()}`, nome: agenda.nomeDaTurma, data, quando: textoDaData(data, new Date(dia)), hora: agenda.hora, nomeDoDono: agenda.nomeDoDono, minha: agenda.dono === eu,
     })))
     .sort((a, b) => a.data.getTime() - b.data.getTime() || a.hora.localeCompare(b.hora)), [agendas, dia, eu])

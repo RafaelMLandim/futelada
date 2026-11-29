@@ -1479,7 +1479,9 @@ Decidido: a carta do torneio fica **separada** da pelada; quem foi digitado pelo
   - `agenda.test.ts`;
   - regras em `testes-regras/isolamento.mjs` (agenda e lista do dia);
   - e2e no emulador.
-- **Próximas peladas** (29/11): abaixo de "Peladas de hoje" aparecem as peladas das turmas nos próximos 6 dias, sem a de hoje e da mais perto para a mais longe ("PELADA DA FIRMA · Ter, 01/12 · 19h").
+- **Próximas peladas** (29/11): abaixo de "Peladas de hoje" aparece **a próxima pelada de cada turma**, uma linha por turma, depois de hoje e em até 7 dias, da mais perto para a mais longe ("PELADA DA FIRMA · Ter, 01/12 · 19h").
+  - Antes mostrava a semana inteira, e quem joga em várias turmas via uma lista longa.
+  - A turma que joga hoje e só uma vez por semana aparece com a data da semana seguinte.
   - É só informação, sem botão: a lista abre no dia.
   - No início, sem pelada hoje, a "Pelada do dia" mostra "Próxima: PELADA X · Qui, 03/12 · 20h".
 
