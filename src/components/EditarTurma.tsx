@@ -79,7 +79,7 @@ export function EditarTurma({ turma, aoFechar }: { turma: Turma; aoFechar: () =>
           </label>
           <div style={{ fontWeight: 600 }}>Quando é a pelada?</div>
           <EscolherHorario horario={horario} aoMudar={(novo) => { setHorario(novo); setAviso(null) }} />
-          <div className="mut" style={{ fontSize: 13 }}>O histórico, o ranking e as cartas continuam os mesmos: só o nome e o horário mudam.</div>
+          <div className="mut" style={{ fontSize: 13 }}>Nada no histórico se perde se você alterar esses dados.</div>
           {aviso && <div role="status" style={{ color: 'var(--vermelho)', fontWeight: 600 }}>{aviso}</div>}
           <button className="btn" type="submit" disabled={!nome.trim() || !temHorario(horario) || salvando}>{salvando ? 'Salvando…' : 'Salvar'}</button>
           <button className="btn w sm" type="button" onClick={aoFechar}>Cancelar</button>
