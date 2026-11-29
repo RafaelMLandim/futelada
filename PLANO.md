@@ -1505,7 +1505,7 @@ Decidido: a carta do torneio fica **separada** da pelada; quem foi digitado pelo
   2. **Próximas peladas:** as suas ("Sua") e as das turmas em que joga ("de Fulano"). Só informação.
   3. **Peladas que organizo:** cada turma com dias, hora e quantas peladas, e o botão **Editar** (ou "Definir dia" na turma sem horário).
      - Cada turma tem os **três pontinhos (⋮)**, no mesmo padrão das opções do jogador na Lista. Eles abrem uma janela com o nome e o horário e as ações:
-       - **Jogar hoje**, com a explicação "uma pelada extra, fora dos dias da turma; vai para o mesmo histórico". Na turma que joga hoje, a janela avisa que o Começar está em "Peladas de hoje".
+       - **Jogar hoje**, sempre. A explicação embaixo muda: fora do dia, "uma pelada extra, fora dos dias da turma; vai para o mesmo histórico"; no dia, "é o mesmo Começar de Peladas de hoje".
        - **Editar turma** (nome, dias, hora e, dentro dele, Remover).
      - Embaixo, só o **Nova turma**. O antigo link azul "Começar fora do dia ▸" saiu: o nome confundia e o azul fugia do padrão do app.
 - **Quem não organiza nenhuma turma** vê só um link discreto: **"+ Organizar uma pelada"**. Ele abre o formulário da primeira turma, com "Criar e começar". Antes, o formulário de criar turma aparecia para todo jogador e já fez alguém criar turma sem querer no teste.

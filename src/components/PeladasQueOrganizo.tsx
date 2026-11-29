@@ -54,15 +54,13 @@ export function PeladasQueOrganizo({ aoComecar }: { aoComecar: (turma: string, c
           <section className="panel" style={{ color: 'var(--navy)', width: '100%', maxWidth: 360 }} onClick={(evento) => evento.stopPropagation()}>
             <div className="ph">{opcoes.nome}{temHorario(opcoes) && <span className="sub">{textoDoHorario(opcoes)}</span>}</div>
             <div className="pb" style={{ display: 'grid', gap: 10 }}>
-              {/* no dia dela, o "Começar" já está em "Peladas de hoje"; nos outros dias, uma pelada extra */}
-              {temHorario(opcoes) && ehDiaDePelada(opcoes, hoje)
-                ? <div className="mut" style={{ textAlign: 'center' }}>Hoje é dia dela: o <b>Começar</b> está em "Peladas de hoje".</div>
-                : (
-                  <>
-                    <button className="btn sm" onClick={() => { setOpcoes(null); aoComecar(opcoes.id, false) }}><Icone nome="play" tamanho={20} /> Jogar hoje</button>
-                    <div className="mut" style={{ fontSize: 13, textAlign: 'center', marginTop: -4 }}>Uma pelada extra, fora dos dias da turma. Vai para o mesmo histórico.</div>
-                  </>
-                )}
+              {/* sempre as duas opções; no dia dela, "Jogar hoje" é o mesmo "Começar" de "Peladas de hoje" */}
+              <button className="btn sm" onClick={() => { setOpcoes(null); aoComecar(opcoes.id, false) }}><Icone nome="play" tamanho={20} /> Jogar hoje</button>
+              <div className="mut" style={{ fontSize: 13, textAlign: 'center', marginTop: -4 }}>
+                {temHorario(opcoes) && ehDiaDePelada(opcoes, hoje)
+                  ? 'Hoje é dia dela: é o mesmo "Começar" de "Peladas de hoje".'
+                  : 'Uma pelada extra, fora dos dias da turma. Vai para o mesmo histórico.'}
+              </div>
               <button className="btn w sm" onClick={() => { setEditando(opcoes); setOpcoes(null) }}><Icone nome="editar" tamanho={20} /> Editar turma</button>
               <button className="lnk" style={{ justifySelf: 'center' }} onClick={() => setOpcoes(null)}>Fechar</button>
             </div>
