@@ -5,6 +5,7 @@ import { BotaoDaMusica } from '../components/Barra'
 import { Logo } from '../components/Logo'
 import { carregar as peladaSalva } from '../store/armazenamento'
 import { useCaixa, useConta, useHistorico } from '../store/conta'
+import { usePeladasDaTurma } from '../store/compartilhamento'
 import { useImportarTurmaAntiga, useTurmas } from '../store/turmas'
 import { listaDeTorneios } from '../store/torneio'
 import { useParticipacoes } from '../store/participacoes'
@@ -32,6 +33,8 @@ export function Inicio({ onPelada, onTorneio, onCaixa, onHistorico, onPerfil, on
   // torneios em que joga (entrou num time pelo link com a conta): o torneio abre a pré-tela, com o Jogando
   const jogando = (useParticipacoes() ?? []).length
   const partidas = pelada?.estado.historico.length ?? 0
+  // pelada da turma rolando agora (PLANO.md, seção 28): a "Pelada do dia" avisa (dentro dela, o botão Assistir)
+  const aoVivo = usePeladasDaTurma()?.[0] ?? null
   const encerrados = useTorneiosEncerrados() ?? []
   const titulos = conta.perfil ? numerosDoHistorico(encerrados, conta.perfil.uid).titulos : 0
 
@@ -51,8 +54,10 @@ export function Inicio({ onPelada, onTorneio, onCaixa, onHistorico, onPerfil, on
             detalhe={conta.logado ? 'Sua carta e suas conquistas' : 'Sua carta de jogador · entre com o Google'}
             acao={conta.logado ? 'Ver' : 'Entrar'} />
           <Opcao icone="bola" titulo="Pelada do dia" onClick={onPelada}
-            detalhe={pelada?.iniciada ? `Em andamento · ${partidas} ${partidas === 1 ? 'partida jogada' : 'partidas jogadas'}` : (gratis ?? 'Lista de chegada e rodízio de times')}
-            acao={pelada?.iniciada ? 'Continuar' : 'Começar'} />
+            detalhe={pelada?.iniciada ? `Em andamento · ${partidas} ${partidas === 1 ? 'partida jogada' : 'partidas jogadas'}`
+              : aoVivo ? <><span style={{ color: 'var(--vermelho)' }}>●</span> {aoVivo.nomeDaTurma ?? 'Pelada da turma'} ao vivo · assista ou comece a sua</>
+                : (gratis ?? 'Lista de chegada e rodízio de times')}
+            acao={pelada?.iniciada ? 'Continuar' : aoVivo ? 'Abrir' : 'Começar'} />
           <Opcao icone="carteira" titulo="Caixa" onClick={conta.logado ? onCaixa : conta.entrar}
             detalhe={conta.logado ? `Saldo ${reais(caixa.saldo)}` : 'Entradas, saídas e saldo · entre com o Google'}
             acao={conta.logado ? 'Abrir' : 'Entrar'} />

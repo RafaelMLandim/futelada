@@ -2,12 +2,15 @@
 // quem acompanha pelo link vê ao vivo. O dono pode passar o controle (link com chave) e retomar depois.
 
 import { createContext, useCallback, useEffect, useRef, useState } from 'react'
+import { contasQueVeem, peladasRolando } from '../logic/peladaDaTurma'
 import { novoCodigo } from '../logic/torneio'
 import { obterNuvem } from '../nuvem'
-import type { PeladaCompartilhada } from '../nuvem/tipos'
+import type { PeladaCompartilhada, PeladaDaTurma } from '../nuvem/tipos'
 import type { AppState } from '../types/app'
 import { enderecoDoSite } from '../utils/nativo'
 import { carregar } from './armazenamento'
+import { useConta } from './conta'
+import { useJogadoresDaTurma, useTurmas } from './turmas'
 import type { Pelada } from './usePelada'
 
 /** Links do compartilhamento da pelada do dono (null = quem não é o dono, ou sem nuvem: o botão de compartilhar não aparece). */
@@ -100,6 +103,8 @@ export function useCompartilhamento(pelada: Pelada) {
       if (carregar()?.compartilhada) return
       const anterior = tirarUltima()
       if (anterior) publicar(anterior, true)
+      // acabou: sai da lista "Peladas em andamento" de quem é da turma
+      if (codigo) void obterNuvem().then((nuvem) => nuvem?.mostrarParaATurma(codigo, { turma: null, nomeDaTurma: null, contas: [] })).catch(() => null)
     }
     if (!codigo) terminou()
     return terminou
@@ -129,5 +134,72 @@ export function useCompartilhamento(pelada: Pelada) {
     return conseguiu
   }, [codigo, naNuvem, eu, substituir])
 
+  // Pelada da turma (PLANO.md, seção 28): começou a pelada com turma e conta, ela já vai para a nuvem sozinha
+  // (sem tocar em Compartilhar), para quem é da turma ver na parte Pelada do app
+  const conta = useConta()
+  const turma = app.estado.config.turma ?? null
+  const criando = useRef(false)
+  useEffect(() => {
+    if (codigo || !app.iniciada || !turma || !conta.logado || !eu || criando.current) return
+    criando.current = true
+    void criarLinks().catch(() => null).finally(() => { criando.current = false })
+  }, [codigo, app.iniciada, turma, conta.logado, eu, criarLinks])
+
+  // quem pode ver: a turma com conta, quem está na pelada com conta e quem confirmou pelo link com a conta (só o dono grava)
+  const jogadoresDaTurma = useJogadoresDaTurma(codigo ? turma : null)
+  const { turmas } = useTurmas()
+  const confirmados = useConfirmadosComConta(codigo ? (app.estado.listaDaPelada ?? null) : null)
+  const souDono = !!naNuvem && !!eu && naNuvem.dono === eu.uid && !naNuvem.encerrada
+  const nomeDaTurma = turmas?.find((item) => item.id === turma)?.nome ?? null
+  const contas = souDono && eu ? contasQueVeem(app.estado, jogadoresDaTurma, confirmados, eu.uid) : null
+  const desejado = contas ? JSON.stringify([turma, nomeDaTurma, contas]) : null
+  const gravado = naNuvem ? JSON.stringify([naNuvem.turma ?? null, naNuvem.nomeDaTurma ?? null, naNuvem.contas ?? []]) : null
+  useEffect(() => {
+    if (!codigo || !desejado || desejado === gravado) return
+    const [turmaDaPelada, nome, lista] = JSON.parse(desejado) as [string | null, string | null, string[]]
+    // um pequeno atraso: junta várias mudanças da lista numa gravação só
+    const espera = window.setTimeout(() => void obterNuvem().then((nuvem) => nuvem?.mostrarParaATurma(codigo, { turma: turmaDaPelada, nomeDaTurma: nome, contas: lista })).catch(() => null), 1500)
+    return () => clearTimeout(espera)
+  }, [codigo, desejado, gravado])
+
   return { codigo, criarLinks, naNuvem, controlando, retomar }
+}
+
+/** Quem confirmou pelo link da lista com a conta (as contas). */
+function useConfirmadosComConta(lista: string | null): string[] {
+  const [ouvidos, setOuvidos] = useState<{ de: string; contas: string[] } | null>(null)
+  useEffect(() => {
+    if (!lista) return
+    let parar = () => {}
+    let vivo = true
+    void obterNuvem().then((nuvem) => {
+      if (nuvem && vivo) parar = nuvem.ouvirLista(lista, (_dados, confirmados) => setOuvidos({ de: lista, contas: confirmados.filter((item) => item.comConta).map((item) => item.id) }))
+    })
+    return () => { vivo = false; parar() }
+  }, [lista])
+  return lista && ouvidos?.de === lista ? ouvidos.contas : SEM_CONTAS
+}
+const SEM_CONTAS: string[] = []
+
+/** As peladas rolando agora em que esta conta está (a turma; PLANO.md, seção 28). null = carregando. */
+export function usePeladasDaTurma(): PeladaDaTurma[] | null {
+  const conta = useConta()
+  const [peladas, setPeladas] = useState<PeladaDaTurma[] | null>(null)
+  // de minuto em minuto: a pelada parada há 12 horas sai da lista mesmo sem mudança na nuvem
+  const [agora, setAgora] = useState(() => Date.now())
+  useEffect(() => {
+    const relogio = window.setInterval(() => setAgora(Date.now()), 60_000)
+    return () => clearInterval(relogio)
+  }, [])
+  useEffect(() => {
+    let parar = () => {}
+    let vivo = true
+    void obterNuvem().then((nuvem) => {
+      if (!nuvem) { setPeladas([]); return }
+      if (vivo) parar = nuvem.ouvirPeladasDaTurma(setPeladas, () => setPeladas([]))
+    })
+    return () => { vivo = false; parar() }
+  }, [])
+  if (!peladas) return null
+  return peladasRolando(peladas, conta.perfil?.uid ?? null, agora)
 }

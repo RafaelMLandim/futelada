@@ -1,0 +1,32 @@
+import { describe, expect, it } from 'vitest'
+import { adicionarJogador, chegouGoleiro, novoJogador } from '..'
+import { contasQueVeem, PELADA_PARADA_MS, peladasRolando } from '../peladaDaTurma'
+import { sessao } from './utils'
+
+describe('pelada em andamento para a turma (PLANO.md, seção 28)', () => {
+  const turma = [
+    { id: 'j1', nome: 'Ana', peladas: 3, ultimaPelada: 0, conta: 'conta-ana' },
+    { id: 'j2', nome: 'Beto', peladas: 1, ultimaPelada: 0 }, // sem conta: não tem como ver
+    { id: 'j3', nome: 'Carla', peladas: 2, ultimaPelada: 0, conta: 'conta-carla', arquivado: true }, // parou de vir
+    { id: 'j4', nome: 'Dono', peladas: 9, ultimaPelada: 0, conta: 'conta-dono' },
+  ]
+
+  it('vê quem é da turma com conta, quem está na pelada com conta e quem confirmou pelo link; sem o dono e sem repetir', () => {
+    let estado = adicionarJogador(sessao(['Zé']), { ...novoJogador('Duda'), conta: 'conta-duda' })
+    estado = chegouGoleiro(estado, 'TAFFAREL', 'conta-taffarel')
+    expect(contasQueVeem(estado, turma, ['conta-eva', 'conta-ana', 'conta-dono'], 'conta-dono'))
+      .toEqual(['conta-ana', 'conta-duda', 'conta-eva', 'conta-taffarel'])
+  })
+
+  it('rolando: sem as encerradas, as paradas há 12 horas e as da própria conta; a mais recente primeiro', () => {
+    const agora = 100 * PELADA_PARADA_MS
+    const peladas = [
+      { codigo: 'A', dono: 'outra', encerrada: false, atualizadaEm: agora - 60_000 },
+      { codigo: 'B', dono: 'outra', encerrada: true, atualizadaEm: agora },
+      { codigo: 'C', dono: 'outra', encerrada: false, atualizadaEm: agora - PELADA_PARADA_MS },
+      { codigo: 'D', dono: 'eu', encerrada: false, atualizadaEm: agora },
+      { codigo: 'E', dono: 'mais-uma', encerrada: false, atualizadaEm: agora - 1_000 },
+    ]
+    expect(peladasRolando(peladas, 'eu', agora).map((pelada) => pelada.codigo)).toEqual(['E', 'A'])
+  })
+})

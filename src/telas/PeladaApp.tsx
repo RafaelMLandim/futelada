@@ -2,7 +2,8 @@ import { useContext, useEffect, useState } from 'react'
 import { FaixaDaBateria, VoltarAoInicio } from '../components/navegacao'
 import { nuvemDisponivel, obterNuvem } from '../nuvem'
 import type { PeladaCompartilhada } from '../nuvem/tipos'
-import { Compartilhamento, useCompartilhamento } from '../store/compartilhamento'
+import { Compartilhamento, useCompartilhamento, usePeladasDaTurma } from '../store/compartilhamento'
+import { PeladasEmAndamento } from '../components/PeladasEmAndamento'
 import { useConta } from '../store/conta'
 import { useTurmas } from '../store/turmas'
 import { Barra } from '../components/Barra'
@@ -10,7 +11,7 @@ import { QualPeladaHoje } from '../components/QualPeladaHoje'
 import { dataHoje } from '../utils/formatar'
 import { guardarPeladaEncerrada, peladaEncerrada } from '../store/encerramento'
 import { completarEstado } from '../store/migracao'
-import { Faixa, PeladaAoVivo } from './PeladaAoVivo'
+import { AcompanharPelada, Faixa, PeladaAoVivo } from './PeladaAoVivo'
 import { PeladaEncerrada } from './PeladaEncerrada'
 import { useConfirmar } from '../utils/confirmacao'
 import { Icone, type NomeIcone } from '../components/Icone'
@@ -45,6 +46,9 @@ export function PeladaApp() {
   if (app.iniciada && turmaEscolhida) setTurmaEscolhida(false) // a próxima pelada escolhe de novo
   const [aba, setAba] = useState<Aba>(emJogo ? 'jogo' : 'lista')
   const bateriaFraca = useBateriaFraca() // 15% ou menos e fora da tomada: faixa vermelha para passar o controle
+  // peladas da turma rolando agora (PLANO.md, seção 28): quem ainda não começou a sua pode assistir
+  const peladasDaTurma = usePeladasDaTurma()
+  const [assistindo, setAssistindo] = useState<string | null>(null)
 
   // Quem ajudou encerrou a pelada: o celular do dono guarda sozinho no histórico dele (só ele grava na
   // própria conta) e fecha a pelada; fica o resultado final na tela até ele fechar.
@@ -87,6 +91,8 @@ export function PeladaApp() {
     return <PeladaEncerrada dados={encerradaPorOutro} aviso={`${quem} encerrou${conta.logado ? ' · guardada no seu histórico' : ''}`} aoFechar={fechar} />
   }
 
+  if (assistindo && !app.iniciada) return <AcompanharPelada codigo={assistindo} aoVoltar={() => setAssistindo(null)} />
+
   // Criando a pelada: primeiro a turma (obrigatória, escolhida de propósito), depois os ajustes, depois a lista
   if (!app.iniciada) {
     const turmaValida = !!app.estado.config.turma && (app.estado.config.turma === turmaCriadaAgora || !!turmas?.some((turma) => turma.id === app.estado.config.turma))
@@ -95,6 +101,7 @@ export function PeladaApp() {
         <div className="scr">
           <Barra titulo="Nova pelada" sub={dataHoje()} />
           <div className="conteudo">
+            <PeladasEmAndamento peladas={peladasDaTurma} aoAssistir={setAssistindo} />
             <section className="panel">
               <div className="ph">Qual pelada é hoje?{(turmas?.length ?? 0) > 1 && <span className="sub">escolha uma</span>}</div>
               <QualPeladaHoje podeRemover aoEscolher={(turma, criadaAgora) => {

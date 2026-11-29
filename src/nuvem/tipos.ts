@@ -34,7 +34,13 @@ export type PeladaCompartilhada = {
   app: { estado: Estado; crono: Cronometro }
   encerrada: boolean // acabou (encerrada ou cancelada): o link mostra o resultado final
   atualizadaEm: number
+  // pelada em andamento para a turma (PLANO.md, seção 28): quem pode ver na parte Pelada do app, sem o link
+  turma?: string | null
+  nomeDaTurma?: string | null
+  contas?: string[] // contas da turma e de quem está na lista com a conta (só o dono muda)
 }
+/** Pelada em andamento que aparece para quem é da turma (com o código, para abrir). */
+export type PeladaDaTurma = PeladaCompartilhada & { codigo: string }
 
 /** O que o jogador escolhe no perfil. */
 /** fotoRemovida: o servidor tirou a foto e o apelido por denúncias (o dono vê o aviso até escolher outra foto). */
@@ -133,6 +139,10 @@ export interface Nuvem {
   assumirControleDaPelada(codigo: string, chave: string | null, nome: string | null): Promise<boolean>
   /** Acompanha a pelada ao vivo (null = o código não existe). Não precisa de login (conta anônima). */
   ouvirPeladaCompartilhada(codigo: string, aoMudar: (dados: PeladaCompartilhada | null) => void, aoErro?: (erro: Error) => void): () => void
+  /** O dono diz qual é a turma e quem pode ver a pelada na parte Pelada do app (PLANO.md, seção 28). */
+  mostrarParaATurma(codigo: string, dados: { turma: string | null; nomeDaTurma: string | null; contas: string[] }): Promise<void>
+  /** As peladas em que a conta logada está na lista de quem pode ver (vazio sem login). */
+  ouvirPeladasDaTurma(aoMudar: (peladas: PeladaDaTurma[]) => void, aoErro?: (erro: Error) => void): () => void
 
   // ---- conta (login com Google) e caixa da pelada ----
   ouvirPerfil(aoMudar: (perfil: Perfil | null) => void): () => void

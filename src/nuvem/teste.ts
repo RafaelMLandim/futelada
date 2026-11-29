@@ -217,6 +217,9 @@ export function criarNuvemDeTeste(servidor: string): Nuvem {
       const resposta = await fetch(url('pelada-assumir', codigo), { method: 'POST', body: JSON.stringify({ chave, nome, uid: await this.usuario() }) })
       return resposta.ok
     },
+    // a nuvem de teste não tem contas: ninguém vê a pelada da turma sem o link
+    async mostrarParaATurma() {},
+    ouvirPeladasDaTurma(aoMudar) { aoMudar([]); return () => {} },
     ouvirPeladaCompartilhada(codigo, aoMudar, aoErro) {
       const fonte = new EventSource(url('pelada-ouvir', codigo))
       fonte.onmessage = (evento) => aoMudar(JSON.parse(evento.data))

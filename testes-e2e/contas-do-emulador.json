@@ -20,6 +20,16 @@
       "email": "bolao-carla@exemplo.test",
       "senha": "teste-bolao-7f3a91",
       "uso": "bolão: participante que entra pelo código COPAVILA"
+    },
+    {
+      "email": "turma-organizador@exemplo.test",
+      "senha": "teste-turma-bd5377",
+      "uso": "pelada da turma: organizador que começa a pelada"
+    },
+    {
+      "email": "turma-jogador@exemplo.test",
+      "senha": "teste-turma-bd5377",
+      "uso": "pelada da turma: jogador que assiste sem link"
     }
   ]
 }

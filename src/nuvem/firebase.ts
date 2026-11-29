@@ -18,7 +18,7 @@ import { entrarComUmToque, prepararUmToque } from './umToque'
 import { CONTADORES_ZERADOS, PLANO_VAZIO, type Contadores, type DadosDoPlano, type Plano } from '../logic/plano'
 import type { PeladaDaCarta, TorneioDaCarta } from '../logic/carta'
 import type { JogadorDaTurma } from '../logic/turma'
-import type { BolaoDoUsuario, ParticipacaoNoTorneio, PedidoEsseSouEu, AvisoPagamento, CobrancaNuvem, ConfirmadoNaLista, Lancamento, ListaDaPelada, MesarioNoCampo, Nuvem, PeladaCompartilhada, PeladaNoHistorico, Perfil, TelaDoTelao, Turma } from './tipos'
+import type { BolaoDoUsuario, ParticipacaoNoTorneio, PedidoEsseSouEu, AvisoPagamento, CobrancaNuvem, ConfirmadoNaLista, Lancamento, ListaDaPelada, MesarioNoCampo, Nuvem, PeladaCompartilhada, PeladaDaTurma, PeladaNoHistorico, Perfil, TelaDoTelao, Turma } from './tipos'
 import type { Caixinha } from '../logic/caixinha'
 
 export const configFirebase = {
@@ -353,6 +353,27 @@ export function criarNuvemFirebase(): Nuvem {
         if ((erro as { code?: string }).code === 'permission-denied') return false
         throw erro
       }
+    },
+    async mostrarParaATurma(codigo, dados) {
+      await logado
+      updateDoc(peladaCompartilhada(codigo), puro(dados)).catch((erro) => console.error('Não deu para mostrar a pelada para a turma', erro))
+    },
+    ouvirPeladasDaTurma(aoMudar, aoErro) {
+      let parar = () => {}
+      let conta: string | null | undefined
+      // só quem entrou com a conta (o anônimo não é de turma nenhuma); as regras só deixam listar com o próprio uid
+      const pararAuth = onIdTokenChanged(auth, (usuario) => {
+        const agora = usuario && !usuario.isAnonymous ? usuario.uid : null
+        if (agora === conta) return
+        conta = agora
+        parar()
+        parar = () => {}
+        if (!agora) { aoMudar([]); return }
+        // só o filtro das contas (não precisa de índice novo); quem chama tira as encerradas e as abandonadas
+        parar = onSnapshot(query(collection(db, 'peladas'), where('contas', 'array-contains', agora)),
+          (s) => aoMudar(s.docs.map((d) => ({ ...(d.data() as PeladaCompartilhada), codigo: d.id }) as PeladaDaTurma)), (erro) => aoErro?.(erro))
+      })
+      return () => { pararAuth(); parar() }
     },
     // ---- telão ----
     ouvirTela(aoMudar, aoErro) {

@@ -49,6 +49,25 @@ describe('pelada compartilhada', () => {
     await assertFails(getDocs(query(collection(beto(), 'peladas'), where('dono', '==', 'ana'))))
   })
 
+  test('pelada da turma: só quem está nas contas lista, e só pelas próprias (PLANO.md, seção 28)', async () => {
+    await criarPeladaDaAna()
+    // só a dona diz quem vê; quem está no controle (carla) não mexe nas contas
+    await assertFails(updateDoc(doc(beto(), PELADA), { contas: ['beto'] }))
+    await carlaAssume()
+    await assertFails(updateDoc(doc(carla(), PELADA), { contas: ['carla', 'beto'] }))
+    await assertSucceeds(updateDoc(doc(ana(), PELADA), { turma: 't1', nomeDaTurma: 'Pelada de terça', contas: ['carla'] }))
+    // nas contas: lista pela própria conta; fora delas, nem pela própria nem pela dos outros
+    const daTurma = (banco, conta) => getDocs(query(collection(banco, 'peladas'), where('contas', 'array-contains', conta)))
+    const achadas = await assertSucceeds(daTurma(carla(), 'carla'))
+    if (achadas.size !== 1) throw new Error(`esperava 1 pelada, veio ${achadas.size}`)
+    await assertSucceeds(daTurma(beto(), 'beto')) // vazio: beto não é da turma
+    await assertFails(daTurma(beto(), 'carla'))
+    // anônimo não é de turma nenhuma
+    await assertFails(daTurma(anonimo(), 'anonimo'))
+    // a dona não mexe em outra coisa junto com as contas
+    await assertFails(updateDoc(doc(ana(), PELADA), { contas: ['carla'], dono: 'beto' }))
+  })
+
   test('estranho não marca, não encerra, não apaga e não toma a pelada', async () => {
     await criarPeladaDaAna()
     await assertFails(updateDoc(doc(beto(), PELADA), { app: app(5) }))

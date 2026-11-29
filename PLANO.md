@@ -1393,3 +1393,35 @@ Decidido: a carta do torneio fica **separada** da pelada; quem foi digitado pelo
 - O mapa de desofuscação vai dentro do pacote: os relatórios de erro no Play Console continuam legíveis.
 - Os plugins (cronômetro, login do Firebase, RevenueCat, compartilhar) mantêm os nomes, porque o Capacitor os acha pelo nome.
 - Primeiro no teste fechado: conferir login com Google, cronômetro com apito, compartilhar e compras antes da produção.
+
+## 28. Menos links: a pelada aparece para a turma (29/11/2026)
+
+**Por quê:** o organizador mandava até 3 links por pelada no grupo (lista, pagar e acompanhar), e mais um para passar o controle. O link continua sendo a porta para quem não tem o app, mas quem tem conta não deveria precisar dele.
+
+**Decisões (29/11):**
+- Os links continuam para quem não tem o app ou a conta, porque a pelada se organiza no WhatsApp.
+- Pela ordem:
+  1. A pelada aparece sozinha para quem é da turma.
+  2. Um link só por pelada (lista + ao vivo + pagar).
+  3. Passar o controle escolhendo a pessoa, sem link.
+- Os links antigos (`?ver=`, `?pagar=`) não precisam continuar funcionando, porque ainda eram de teste.
+- O torneio fica para depois: lá os links fazem mais sentido.
+
+### 28.1 Pelada em andamento para a turma
+- **Começou a pelada** (com turma e conta): ela vai para a nuvem sozinha, em `peladas/{código}`, a mesma da seção 16, sem tocar em Compartilhar.
+- **O dono grava quem vê:** `turma`, `nomeDaTurma` e `contas`.
+  - `contas` junta os jogadores da turma ligados a uma conta (sem os arquivados), quem está na pelada com a conta e quem confirmou pelo link com a conta.
+  - O dono não entra em `contas`.
+- **As regras:**
+  - `list` só com `where('contas', 'array-contains', <a própria conta>)` e só com conta (anônimo não). Ninguém descobre a pelada dos outros.
+  - Só o dono muda `turma`, `nomeDaTurma` e `contas` (até 300). Quem está no controle não mexe nelas.
+- **A busca:** só o filtro das contas, sem índice novo. O app tira as encerradas, as da própria conta e as paradas há 12 horas.
+- **A pelada acabou** (encerrar ou cancelar): o dono zera as `contas` e a pelada sai da lista.
+- **Na tela:**
+  - A parte Pelada mostra "Peladas em andamento" acima de "Qual pelada é hoje?", com o placar e o botão "Assistir".
+  - "Assistir" abre a pelada só para ver, com "← Voltar".
+  - A "Pelada do dia" no início avisa: "● PELADA DE DOMINGO ao vivo · assista ou comece a sua".
+- **Testes:**
+  - `peladaDaTurma.test.ts` (quem vê, quais estão rolando);
+  - `testes-regras/isolamento.mjs` (listar só pelas próprias contas);
+  - e2e no emulador com dois navegadores, com as contas `turma-*` de `testes-e2e/contas-do-emulador.json`.

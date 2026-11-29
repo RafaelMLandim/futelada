@@ -6,6 +6,7 @@ import { usePeladaNaNuvem } from '../store/compartilhamento'
 import { peladaSoParaVer, SEM_COBRANCA } from '../store/peladaAoVivo'
 import type { Pelada } from '../store/usePelada'
 import { SomenteLeitura } from '../utils/somenteLeitura'
+import { useVoltar } from '../utils/voltar'
 import { Jogo } from './jogo/Jogo'
 import { Lista } from './Lista'
 import { PeladaEncerrada } from './PeladaEncerrada'
@@ -73,14 +74,21 @@ export function SemPelada({ carregando }: { carregando: boolean }) {
   )
 }
 
-/** Link para acompanhar a pelada (?ver=CÓDIGO, PLANO.md, seção 16): abre sem login, só para ver. */
-export function AcompanharPelada({ codigo }: { codigo: string }) {
+/**
+ * Acompanhar a pelada, só para ver: pelo link (?ver=CÓDIGO, PLANO.md, seção 16; abre sem login) ou pela lista
+ * "Peladas em andamento" da turma (seção 28), que passa `aoVoltar` (o botão e o "voltar" do celular).
+ */
+export function AcompanharPelada({ codigo, aoVoltar }: { codigo: string; aoVoltar?: () => void }) {
   const { naNuvem: dados } = usePeladaNaNuvem(codigo)
+  useVoltar(!!aoVoltar, () => aoVoltar?.())
   if (!dados) return <SemPelada carregando={dados === undefined} />
-  if (dados.encerrada) return <PeladaEncerrada dados={dados} />
+  if (dados.encerrada) return <PeladaEncerrada dados={dados} aoFechar={aoVoltar} />
+  const voltar = aoVoltar && (
+    <button className="lnk" onClick={aoVoltar} style={{ color: '#fff', fontWeight: 700, fontSize: 13 }}>← Voltar</button>
+  )
   return (
     <PeladaAoVivo dados={dados} faixa={(
-      <Faixa cor="var(--vermelho)"><span aria-hidden="true">●</span> AO VIVO · só acompanhando{dados.nomeDoDono ? ` · pelada de ${dados.nomeDoDono}` : ''}</Faixa>
+      <Faixa cor="var(--vermelho)">{voltar}<span aria-hidden="true">●</span> AO VIVO · só acompanhando{dados.nomeDaTurma ? ` · ${dados.nomeDaTurma}` : dados.nomeDoDono ? ` · pelada de ${dados.nomeDoDono}` : ''}</Faixa>
     )} />
   )
 }

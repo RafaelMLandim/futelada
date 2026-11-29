@@ -178,8 +178,10 @@ service cloud.firestore {
         return get(/databases/$(database)/documents/peladas/$(codigo)/pedidos/$(request.auth.uid)).data.chave
           == get(/databases/$(database)/documents/peladas/$(codigo)/privado/chave).data.valor;
       }
-      // get = quem tem o código; ninguém lista as peladas
+      // get = quem tem o código. Listar: só quem está nas `contas` da pelada (a turma, PLANO.md, seção 28), e só
+      // pedindo pelas próprias (where contas array-contains o próprio uid): ninguém descobre a pelada dos outros
       allow get: if request.auth != null;
+      allow list: if comConta() && request.auth.uid in resource.data.contas;
       allow create: if request.auth != null && request.resource.data.dono == request.auth.uid
         && request.resource.data.controlador == request.auth.uid;
       allow update: if request.auth != null && request.resource.data.dono == resource.data.dono && (
@@ -189,7 +191,11 @@ service cloud.firestore {
         // assumir o controle: só muda quem controla (a pelada fica igual); o dono ou quem tem a chave
         || (request.resource.data.controlador == request.auth.uid
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['controlador', 'nomeDoControlador'])
-            && (resource.data.dono == request.auth.uid || (comConta() && chaveConfere()))));
+            && (resource.data.dono == request.auth.uid || (comConta() && chaveConfere())))
+        // só o dono diz qual é a turma e quem pode ver a pelada no app (até 300 contas)
+        || (resource.data.dono == request.auth.uid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['turma', 'nomeDaTurma', 'contas'])
+            && request.resource.data.contas is list && request.resource.data.contas.size() <= 300));
       allow delete: if request.auth != null && resource.data.dono == request.auth.uid;
 
       match /privado/{documento} {
