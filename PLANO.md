@@ -1521,6 +1521,8 @@ Decidido: a carta do torneio fica **separada** da pelada; quem foi digitado pelo
   - as regras do Firestore (agendas, listas do dia, listar peladas pelas contas, passar o controle);
   - o site (dois-ou-dez.web.app).
 - App 1.0.27: Android versionCode 28, enviado ao teste fechado primeiro. iPhone 1.0.27 pelo Codemagic (disparo manual no painel).
+- 30/11: Android 1.0.27 aprovado em produção (100%).
+- App 1.0.28 (versionCode 29): só o "Esqueci a senha" do app chamando `pedirSenhaNova` (seção 30). Enviado ao teste fechado em 30/11, depois de a 1.0.27 sair da revisão (enviar antes reiniciava a revisão da 1.0.27).
 
 ## 30. E-mail de senha nova com a cara do Dois ou Dez (29/11/2026)
 - **O problema:** o Firebase não deixa mudar o assunto e o texto do modelo de e-mail deste projeto. Ele responde `EMAIL_TEMPLATE_UPDATE_NOT_ALLOWED` mesmo com SMTP próprio, sem explicar o motivo.
