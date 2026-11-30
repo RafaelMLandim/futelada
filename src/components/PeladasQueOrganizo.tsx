@@ -1,7 +1,7 @@
 // "Peladas que organizo" (PLANO.md, seção 28.6): as turmas da conta, com o dia e a hora. Os três pontinhos de cada
 // turma (o mesmo padrão das opções do jogador na Lista) abrem "Começar" (no dia dela, o mesmo de "Peladas de hoje")
 // ou "Jogar hoje" (nos outros dias: uma pelada extra, fora da agenda) e "Editar" (nome, dias, hora e remover). Toda pelada nova
-// pertence a uma turma (seção 15). Quem não organiza nenhuma vê só "Organizar uma pelada", discreto.
+// pertence a uma turma (seção 15). Quem não organiza nenhuma vê um painel com "Organizar uma pelada" (não um link solto: a tela de quem acabou de entrar ficava vazia).
 
 import { useState, type FormEvent } from 'react'
 import { nomeSugerido, resumoDasTurmas } from '../logic'
@@ -28,7 +28,17 @@ export function PeladasQueOrganizo({ aoComecar }: { aoComecar: (turma: string, c
   if (criando) return <NovaTurma turmas={turmas} aoCriar={(turma) => aoComecar(turma, true)} aoVoltar={() => setCriando(false)} />
   // quem só joga: nada de formulário de organizador, só a porta para começar a organizar
   if (turmas.length === 0) {
-    return <button className="lnk" style={{ justifySelf: 'center', color: '#fff' }} onClick={() => setCriando(true)}>+ Organizar uma pelada</button>
+    return (
+      <section className="panel">
+        <div className="ph">Organizar uma pelada</div>
+        <div className="pb" style={{ display: 'grid', gap: 12 }}>
+          <div style={{ lineHeight: 1.4, color: 'var(--navy)' }}>
+            Crie a sua turma com o dia e a hora da pelada. Quem é da turma vê a pelada aqui no app e confirma presença, sem precisar de link.
+          </div>
+          <button className="btn" onClick={() => setCriando(true)}>Organizar uma pelada</button>
+        </div>
+      </section>
+    )
   }
   const peladasPorTurma = new Map(resumoDasTurmas(turmas, peladas ?? [], hoje).map((turma) => [turma.id, turma.peladas]))
 
