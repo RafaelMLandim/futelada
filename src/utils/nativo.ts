@@ -9,6 +9,20 @@ export const nativo = () => Capacitor.isNativePlatform()
 /** Rodando como app de loja no iPhone? (lá aparece o "Entrar com a Apple", que a Apple exige) */
 export const noIphone = () => Capacitor.getPlatform() === 'ios'
 
+/**
+ * Navegador da Apple (WebKit): o app no iPhone, o Safari e qualquer navegador no iPhone/iPad (lá todos são WebKit,
+ * inclusive o de dentro do WhatsApp). Desde o Safari/iOS 26.4 o WebKit segura as respostas do Firestore até o sinal
+ * de vida de 30 s (firebase-js-sdk #9789): no iPhone, cada ação demorava de 10 a 30 s.
+ */
+export function navegadorDaApple(): boolean {
+  if (noIphone()) return true
+  if (typeof navigator === 'undefined') return false
+  const agente = navigator.userAgent
+  const iPhoneOuiPad = /iPhone|iPad|iPod/.test(agente) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+  const safariNoMac = /Safari/.test(agente) && !/Chrome|Chromium|CriOS|Edg|OPR|Firefox|Android/.test(agente)
+  return iPhoneOuiPad || safariNoMac
+}
+
 /** Endereço do site: no app, o endereço interno ("localhost") não serve para mandar no grupo. */
 export const enderecoDoSite = () => (nativo() ? 'https://dois-ou-dez.web.app' : location.origin)
 

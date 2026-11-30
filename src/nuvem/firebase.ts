@@ -12,7 +12,7 @@ import {
 } from 'firebase/firestore'
 import type { DadosNuvem, Operacao, PalpiteDoJogo, PalpiteDoTorneio, ParticipanteDoBolao, TorneioNoHistorico } from '../logic/torneio'
 import type { InscricaoDoTorneio, JogadorInscrito, PartidaTorneio, ResultadoJogo, TimeInscrito } from '../types/torneio'
-import { nativo, noIphone } from '../utils/nativo'
+import { nativo, navegadorDaApple, noIphone } from '../utils/nativo'
 import { baseDaNuvem, baseParaNuvem } from './formato'
 import { entrarComUmToque, prepararUmToque } from './umToque'
 import { CONTADORES_ZERADOS, PLANO_VAZIO, type Contadores, type DadosDoPlano, type Plano } from '../logic/plano'
@@ -99,7 +99,13 @@ export function criarNuvemFirebase(): Nuvem {
   // navegador de dentro do app (WKWebView) às vezes fica esperando para sempre e deixa tudo lento (e a pelada sem
   // subir). Uma aba só, dona do cache, continua guardando os dados para funcionar sem internet.
   const abas = nativo() ? persistentSingleTabManager({ forceOwnership: true }) : persistentMultipleTabManager()
-  const db = initializeFirestore(app, { localCache: paginaDoLink ? memoryLocalCache() : persistentLocalCache({ tabManager: abas }) })
+  const db = initializeFirestore(app, {
+    localCache: paginaDoLink ? memoryLocalCache() : persistentLocalCache({ tabManager: abas }),
+    // Aparelhos da Apple: o WebKit (Safari/iOS 26.4 em diante) segura as respostas do Firestore até o sinal de vida
+    // de 30 s (firebase-js-sdk #9789, PLANO.md seção 32), e criar/compartilhar a pelada levava de 10 a 30 s. Com
+    // long polling as respostas chegam na hora. No Android e no Chrome segue o normal (mais leve).
+    ...(navegadorDaApple() ? { experimentalForceLongPolling: true } : {}),
+  })
   // No iPhone o app roda em capacitor://, onde o "popup/redirect" do login do navegador nunca termina de carregar e
   // deixava o app preso na tela de abertura. Lá o login já é o nativo (o token vem do celular), então fica sem ele.
   const auth = noIphone() ? initializeAuth(app, { persistence: [indexedDBLocalPersistence, browserLocalPersistence] }) : getAuth(app)

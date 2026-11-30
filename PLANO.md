@@ -1544,3 +1544,8 @@ Decidido: a carta do torneio fica **separada** da pelada; quem foi digitado pelo
 - **Apitar com time incompleto:** confirmação antes ("O Time 2 está com 3 de 4… Começar assim?"). Continua deixando, porque às vezes falta gente.
 - **Tela de quem não organiza nada:** painel "Organizar uma pelada", não mais um link solto no campo vazio.
 - **TestFlight:** os testers externos (grupo "Galera da pelada", link público) ficaram na 1.0.22, porque os builds novos não entravam no grupo. Agora o Codemagic põe cada build no grupo (`beta_groups`). A 1.0.28 foi adicionada à mão em 30/11 e aguarda a revisão de beta da Apple.
+
+## 32. Versão 1.0.30 (30/11/2026): iPhone lento (bug do WebKit com o Firestore)
+- **Causa provável da lentidão no iPhone:** desde o Safari/iOS 26.4, o WebKit recebe a resposta do Firestore em cerca de 0,1 s, mas só a entrega quando chega o sinal de vida de 30 s. Cada ação que espera o banco (criar a pelada, compartilhar, carregar a lista) levava de 10 a 30 s. Os testers do TestFlight estão no iOS 27.0.1 e 27.2.1. Fonte: firebase-js-sdk #9789. O Firebase diz que o bug é do WebKit e não vai mudar o SDK. O Android e o Chrome não são afetados.
+- **Correção:** `experimentalForceLongPolling: true` só nos aparelhos da Apple (`navegadorDaApple()`: o app no iPhone, qualquer navegador no iPhone/iPad, inclusive o do WhatsApp, e o Safari no Mac). Vários desenvolvedores confirmaram que resolve na #9789. No Android e no Chrome segue o normal.
+- **Teste local:** com o agente de iPhone, o app usa o long polling e grava em menos de 0,1 s. O Chrome não tem o bug, então isso prova que nada quebrou. Que resolve, só o iPhone de verdade confirma.
