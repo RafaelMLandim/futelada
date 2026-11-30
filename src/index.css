@@ -648,3 +648,14 @@ label { min-width: 0; }
 .aviso-atualizacao { position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 900; display: flex; align-items: stretch; background: var(--amarelo, #ffd23f); color: var(--navy); border: 2px solid var(--navy); border-radius: 10px; box-shadow: 0 4px 14px rgba(0,0,0,.35); }
 .aviso-atualizacao-botao { flex: 1; border: 0; background: none; color: inherit; padding: 12px; font: 800 17px 'Barlow Condensed', sans-serif; letter-spacing: .4px; text-transform: uppercase; text-align: left; cursor: pointer; }
 .aviso-atualizacao-fechar { border: 0; border-left: 2px solid var(--navy); background: none; color: inherit; width: 44px; font-size: 24px; font-weight: 700; cursor: pointer; }
+
+/* A faixa da pelada compartilhada (PeladaAoVivo.tsx) é o topo da tela: ela leva o espaço da barra de status do
+   celular, e a barra (.bar) abaixo dela não repete esse espaço. */
+.faixa-topo { padding: calc(6px + env(safe-area-inset-top)) 12px 6px; }
+.faixa-topo ~ .bar, .faixa-topo ~ * .bar { padding-top: 14px; }
+
+/* Convite para baixar o app (BaixeOApp.tsx): faixa fina abaixo do "AO VIVO", só no navegador do celular. */
+.baixe-o-app { display: flex; align-items: stretch; background: var(--amarelo); color: var(--navy); border-bottom: 2px solid var(--navy); }
+.baixe-o-app-botao { flex: 1; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; color: inherit; text-decoration: none; font: 800 16px 'Barlow Condensed', sans-serif; letter-spacing: .4px; text-transform: uppercase; }
+.baixe-o-app-acao { background: var(--navy); color: var(--amarelo); border-radius: 6px; padding: 4px 12px; }
+.baixe-o-app-fechar { border: 0; border-left: 2px solid var(--navy); background: none; color: inherit; width: 44px; font-size: 22px; font-weight: 700; cursor: pointer; }

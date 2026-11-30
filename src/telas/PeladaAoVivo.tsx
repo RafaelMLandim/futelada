@@ -1,5 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { Barra } from '../components/Barra'
+import { BaixeOApp } from '../components/BaixeOApp'
 import { Icone, type NomeIcone } from '../components/Icone'
 import type { PeladaCompartilhada } from '../nuvem/tipos'
 import { usePeladaNaNuvem } from '../store/compartilhamento'
@@ -13,10 +14,13 @@ import { PeladaEncerrada } from './PeladaEncerrada'
 import { Tabela } from './Tabela'
 
 type Aba = 'lista' | 'jogo' | 'tabela'
-/** Faixa do topo da pelada compartilhada (AO VIVO, quem está no controle, a pelada acabou…). */
+/**
+ * Faixa do topo da pelada compartilhada (AO VIVO, quem está no controle, a pelada acabou…). Ela é o topo da tela:
+ * desce o espaço da barra de status do celular (a hora e os ícones ficavam em cima do texto), e a barra de baixo não repete esse espaço.
+ */
 export function Faixa({ cor, children }: { cor: string; children: ReactNode }) {
   return (
-    <div role="status" className="row" style={{ gap: 8, padding: '6px 12px', fontSize: 13, fontWeight: 700, justifyContent: 'center', textAlign: 'center', background: cor, color: '#fff' }}>
+    <div role="status" className="row faixa-topo" style={{ gap: 8, fontSize: 13, fontWeight: 700, justifyContent: 'center', textAlign: 'center', background: cor, color: '#fff' }}>
       {children}
     </div>
   )
@@ -82,12 +86,14 @@ export function AcompanharPelada({ codigo, aoVoltar, abas }: { codigo: string; a
   const { naNuvem: dados } = usePeladaNaNuvem(codigo)
   useVoltar(!!aoVoltar, () => aoVoltar?.())
   if (!dados) return <SemPelada carregando={dados === undefined} />
-  if (dados.encerrada) return <PeladaEncerrada dados={dados} aoFechar={aoVoltar} extra={abas} />
+  // no navegador do celular, o convite para baixar o app (no app, nada)
+  const extra = <><BaixeOApp />{abas}</>
+  if (dados.encerrada) return <PeladaEncerrada dados={dados} aoFechar={aoVoltar} extra={extra} />
   const voltar = aoVoltar && (
     <button className="lnk" onClick={aoVoltar} style={{ color: '#fff', fontWeight: 700, fontSize: 13 }}>← Voltar</button>
   )
   return (
-    <PeladaAoVivo dados={dados} extra={abas} faixa={(
+    <PeladaAoVivo dados={dados} extra={extra} faixa={(
       <Faixa cor="var(--vermelho)">{voltar}<span aria-hidden="true">●</span> AO VIVO · só acompanhando{dados.nomeDaTurma ? ` · ${dados.nomeDaTurma}` : dados.nomeDoDono ? ` · pelada de ${dados.nomeDoDono}` : ''}</Faixa>
     )} />
   )
