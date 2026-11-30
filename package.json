@@ -25,6 +25,7 @@
     "@capacitor/ios": "^8.5.2",
     "@capacitor/screen-orientation": "^8.0.2",
     "@capacitor/share": "^8.0.3",
+    "@capawesome/capacitor-app-update": "^8.1.1",
     "@mediapipe/tasks-vision": "1.1.1",
     "@revenuecat/purchases-capacitor": "^13.7.4",
     "firebase": "^12.19.0",

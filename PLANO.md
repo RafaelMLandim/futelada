@@ -1535,3 +1535,12 @@ Decidido: a carta do torneio fica **separada** da pelada; quem foi digitado pelo
   - **Limite:** 3 pedidos por e-mail e 10 por celular, por hora, em `pedidosDeSenha/{e-mail embaralhado}`. Só o servidor lê e grava.
 - **No app,** o "Esqueci a senha" chama a função. Se ela falhar, manda o e-mail padrão do Firebase, então o botão nunca fica sem resposta.
 - **Testes:** `functions/test/senha.teste.js` (e-mail, limite, mensagem sem HTML injetado).
+
+## 31. Versão 1.0.29 (30/11/2026): link que funciona, app mais leve no iPhone, aviso de versão nova
+- **O problema (30/11):** no iPhone (TestFlight 1.0.22), o organizador compartilhou a pelada e quem abriu viu "Não achamos essa pelada". A pelada nunca chegou ao servidor, e a janela de compartilhar levou ~10 s para abrir. O app mostrava o link depois de esperar 4 s pelo servidor, mesmo sem resposta.
+- **Link só depois de a pelada chegar ao servidor:** a janela abre na hora e mostra "Enviando a pelada…" (ou "Sem internet agora") até o servidor confirmar; aí aparece o link. O app ouve o "chegou ao servidor" do Firestore (`hasPendingWrites`/`fromCache`).
+- **Banco local no app (Android e iPhone):** uma aba só (`persistentSingleTabManager`), em vez do gerente de várias abas, que troca travas pelo IndexedDB e no WKWebView às vezes fica esperando. Continua funcionando sem internet. No site, segue o de várias abas.
+- **Aviso de versão nova** (`AvisoDeAtualizacao`, plugin `@capawesome/capacitor-app-update`): faixa "Nova versão disponível · Atualizar" quando a loja tem versão nova (no Android, atualiza sem sair do app, se der). **Versão mínima** para emergências: o campo `versaoMinima` (texto, ex.: "1.0.29") no documento `config/app` do Firestore, criado no console. Quem está abaixo vê "Atualize o app", sem fechar. Sem o documento, ninguém é travado.
+- **Apitar com time incompleto:** confirmação antes ("O Time 2 está com 3 de 4… Começar assim?"). Continua deixando, porque às vezes falta gente.
+- **Tela de quem não organiza nada:** painel "Organizar uma pelada", não mais um link solto no campo vazio.
+- **TestFlight:** os testers externos (grupo "Galera da pelada", link público) ficaram na 1.0.22, porque os builds novos não entravam no grupo. Agora o Codemagic põe cada build no grupo (`beta_groups`). A 1.0.28 foi adicionada à mão em 30/11 e aguarda a revisão de beta da Apple.

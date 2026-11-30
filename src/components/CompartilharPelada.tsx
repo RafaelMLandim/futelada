@@ -1,4 +1,4 @@
-import { useContext, useState } from 'react'
+import { useContext, useEffect, useState } from 'react'
 import { Compartilhamento, type LinksDaPelada } from '../store/compartilhamento'
 import { useBateriaFraca } from '../utils/bateria'
 import type { PessoaDaPelada } from '../logic/peladaDaTurma'
@@ -101,7 +101,8 @@ export function BotaoCompartilhar() {
                   <button className="lnk" style={{ justifySelf: 'center' }} onClick={() => { setComQrCode(true); setAviso(null) }}>Não está na lista? Mostrar o QR code</button>
                 </>
               )}
-              {(tipo === 'acompanhar' || comQrCode) && (
+              {(tipo === 'acompanhar' || comQrCode) && !compartilhamento.noServidor && <EnviandoAPelada />}
+              {(tipo === 'acompanhar' || comQrCode) && compartilhamento.noServidor && (
                 <>
                   <div style={{ display: 'flex', justifyContent: 'center' }}><QrCode texto={link} /></div>
                   <div className="mut" aria-label={`Link para ${tipo === 'acompanhar' ? 'acompanhar' : 'passar o controle'}`}
@@ -118,5 +119,32 @@ export function BotaoCompartilhar() {
       )}
       {!links && aviso && <span className="tag t-warn">{aviso}</span>}
     </>
+  )
+}
+
+/**
+ * A pelada ainda não chegou ao servidor (internet ruim ou sem internet): no lugar do link, que ainda daria
+ * "Não achamos essa pelada" para quem abrisse. Ela sobe sozinha quando a internet voltar, e o link aparece.
+ */
+function EnviandoAPelada() {
+  // passou um tempo e não chegou: provavelmente é a internet
+  const [demorando, setDemorando] = useState(false)
+  const [semInternet, setSemInternet] = useState(() => typeof navigator !== 'undefined' && navigator.onLine === false)
+  useEffect(() => {
+    const espera = window.setTimeout(() => setDemorando(true), 8000)
+    const mudou = () => setSemInternet(navigator.onLine === false)
+    window.addEventListener('online', mudou)
+    window.addEventListener('offline', mudou)
+    return () => { clearTimeout(espera); window.removeEventListener('online', mudou); window.removeEventListener('offline', mudou) }
+  }, [])
+  return (
+    <div role="status" style={{ display: 'grid', gap: 6, textAlign: 'center', color: 'var(--navy)', padding: '12px 0' }}>
+      <b>{semInternet ? 'Sem internet agora' : 'Enviando a pelada…'}</b>
+      <span className="mut" style={{ lineHeight: 1.4 }}>
+        {semInternet || demorando
+          ? 'A pelada sobe sozinha quando a internet voltar, e o link aparece aqui. Enquanto isso, a pelada segue normal no seu celular.'
+          : 'O link aparece assim que ela chegar.'}
+      </span>
+    </div>
   )
 }

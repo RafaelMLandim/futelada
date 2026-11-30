@@ -169,6 +169,7 @@ export function criarNuvemDeTeste(servidor: string): Nuvem {
       }
       local.salvar({ ...local.ler(), jogadores: { ...local.ler().jogadores, [turma]: atuais } })
     },
+    async versaoMinima() { return null },
     ouvirPlano(aparelho, aoMudar) {
       const f = () => { const d = planoLocal.ler(); aoMudar({ plano: d.plano, contadores: d.contadores, aparelho: d.aparelhos[aparelho] ?? 0, config: d.config }) }
       f()
@@ -229,7 +230,7 @@ export function criarNuvemDeTeste(servidor: string): Nuvem {
     ouvirPeladasDaTurma(aoMudar) { aoMudar([]); return () => {} },
     ouvirPeladaCompartilhada(codigo, aoMudar, aoErro) {
       const fonte = new EventSource(url('pelada-ouvir', codigo))
-      fonte.onmessage = (evento) => aoMudar(JSON.parse(evento.data))
+      fonte.onmessage = (evento) => aoMudar(JSON.parse(evento.data), true)
       fonte.onerror = () => aoErro?.(new Error('servidor de teste fora do ar'))
       return () => fonte.close()
     },

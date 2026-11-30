@@ -8,7 +8,7 @@ import {
 } from 'firebase/auth'
 import {
   addDoc, collection, connectFirestoreEmulator, deleteDoc, deleteField, doc, getDoc, getDocs, increment, initializeFirestore, memoryLocalCache, onSnapshot, orderBy, persistentLocalCache, query,
-  limit, persistentMultipleTabManager, setDoc, updateDoc, where, writeBatch, type DocumentReference,
+  limit, persistentMultipleTabManager, persistentSingleTabManager, setDoc, updateDoc, where, writeBatch, type DocumentReference,
 } from 'firebase/firestore'
 import type { DadosNuvem, Operacao, PalpiteDoJogo, PalpiteDoTorneio, ParticipanteDoBolao, TorneioNoHistorico } from '../logic/torneio'
 import type { InscricaoDoTorneio, JogadorInscrito, PartidaTorneio, ResultadoJogo, TimeInscrito } from '../types/torneio'
@@ -95,7 +95,11 @@ export function criarNuvemFirebase(): Nuvem {
   // Quem só abriu um link do grupo (lista, pagar, acompanhar) não precisa guardar nada no aparelho: sem o cache no
   // armazenamento do navegador, que é o que falha no iPhone (aba privada, navegador de dentro do WhatsApp/Instagram)
   const paginaDoLink = !nativo() && /[?&](lista|pagar|ver|controle|inscricao)=/.test(location.search)
-  const db = initializeFirestore(app, { localCache: paginaDoLink ? memoryLocalCache() : persistentLocalCache({ tabManager: persistentMultipleTabManager() }) })
+  // No app (Android e iPhone) só existe uma "aba": o gerente de várias abas troca travas pelo IndexedDB, que no
+  // navegador de dentro do app (WKWebView) às vezes fica esperando para sempre e deixa tudo lento (e a pelada sem
+  // subir). Uma aba só, dona do cache, continua guardando os dados para funcionar sem internet.
+  const abas = nativo() ? persistentSingleTabManager({ forceOwnership: true }) : persistentMultipleTabManager()
+  const db = initializeFirestore(app, { localCache: paginaDoLink ? memoryLocalCache() : persistentLocalCache({ tabManager: abas }) })
   // No iPhone o app roda em capacitor://, onde o "popup/redirect" do login do navegador nunca termina de carregar e
   // deixava o app preso na tela de abertura. Lá o login já é o nativo (o token vem do celular), então fica sem ele.
   const auth = noIphone() ? initializeAuth(app, { persistence: [indexedDBLocalPersistence, browserLocalPersistence] }) : getAuth(app)
@@ -429,7 +433,9 @@ export function criarNuvemFirebase(): Nuvem {
       let vivo = true
       logado.then(() => {
         if (!vivo) return
-        parar = onSnapshot(peladaCompartilhada(codigo), (s) => aoMudar(s.exists() ? (s.data() as PeladaCompartilhada) : null), (erro) => aoErro?.(erro))
+        // com as mudanças de "chegou ao servidor": o link só funciona para os outros depois disso
+        parar = onSnapshot(peladaCompartilhada(codigo), { includeMetadataChanges: true },
+          (s) => aoMudar(s.exists() ? (s.data() as PeladaCompartilhada) : null, !s.metadata.hasPendingWrites && !s.metadata.fromCache), (erro) => aoErro?.(erro))
       }, (erro) => aoErro?.(erro))
       return () => { vivo = false; parar() }
     },
@@ -894,6 +900,10 @@ export function criarNuvemFirebase(): Nuvem {
         ]
       })
       return () => { vivo = false; parar.forEach((f) => f()) }
+    },
+    async versaoMinima() {
+      const dados = (await getDoc(doc(db, 'config', 'app')).catch(() => null))?.data() as { versaoMinima?: unknown } | undefined
+      return typeof dados?.versaoMinima === 'string' ? dados.versaoMinima : null
     },
     async contarUso(tipo, aparelho) {
       const dono = await uid()

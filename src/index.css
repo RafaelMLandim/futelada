@@ -643,3 +643,8 @@ label { min-width: 0; }
 }
 .bracadeira.diagonal { transform: skewX(-22deg); margin: 0 4px; }
 .bracadeira.diagonal > span { transform: skewX(22deg); }
+
+/* Aviso de versão nova do app (seção 31): faixa amarela no rodapé, por cima de tudo, que dá para fechar */
+.aviso-atualizacao { position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 900; display: flex; align-items: stretch; background: var(--amarelo, #ffd23f); color: var(--navy); border: 2px solid var(--navy); border-radius: 10px; box-shadow: 0 4px 14px rgba(0,0,0,.35); }
+.aviso-atualizacao-botao { flex: 1; border: 0; background: none; color: inherit; padding: 12px; font: 800 17px 'Barlow Condensed', sans-serif; letter-spacing: .4px; text-transform: uppercase; text-align: left; cursor: pointer; }
+.aviso-atualizacao-fechar { border: 0; border-left: 2px solid var(--navy); background: none; color: inherit; width: 44px; font-size: 24px; font-weight: 700; cursor: pointer; }

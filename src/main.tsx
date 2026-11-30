@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import './index.css'
 import { ProtecaoDeErro } from './components/ProtecaoDeErro'
 import { ProvedorDeConfirmacao } from './components/ProvedorDeConfirmacao'
+import { AvisoDeAtualizacao } from './components/AvisoDeAtualizacao'
 import { voltarFechaJanelas } from './utils/voltar'
 import { nativo } from './utils/nativo'
 import { abrirPeloLink } from './utils/linksDoApp'
@@ -29,6 +30,7 @@ void abrirPeloLink().finally(async () => {
       <ProtecaoDeErro>
         <ProvedorDeConfirmacao>
           <App />
+          <AvisoDeAtualizacao />
         </ProvedorDeConfirmacao>
       </ProtecaoDeErro>
     </StrictMode>,

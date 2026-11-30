@@ -45,3 +45,7 @@ workflows:
       app_store_connect:
         auth: integration
         submit_to_testflight: true
+        # os testers externos (link público do TestFlight) só recebem um build se ele entrar no grupo deles;
+        # sem isso, ficaram na 1.0.22 enquanto saíam a 1.0.23…1.0.28
+        beta_groups:
+          - Galera da pelada

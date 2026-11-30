@@ -143,7 +143,8 @@ export interface Nuvem {
    */
   assumirControleDaPelada(codigo: string, chave: string | null, nome: string | null): Promise<boolean>
   /** Acompanha a pelada ao vivo (null = o código não existe). Não precisa de login (conta anônima). */
-  ouvirPeladaCompartilhada(codigo: string, aoMudar: (dados: PeladaCompartilhada | null) => void, aoErro?: (erro: Error) => void): () => void
+  /** `noServidor`: a pelada já chegou ao servidor (false = só no celular, esperando a internet; quem abrir o link ainda não vê). */
+  ouvirPeladaCompartilhada(codigo: string, aoMudar: (dados: PeladaCompartilhada | null, noServidor: boolean) => void, aoErro?: (erro: Error) => void): () => void
   /**
    * Dono: muda o nome, os dias e a hora da turma e regrava a agenda (com as contas da turma) que a turma vê. O id da
    * turma não muda: o histórico, o ranking, o caixa e as cartas apontam para ele (seção 28.5).
@@ -287,6 +288,8 @@ export interface Nuvem {
   // ---- plano pago (PLANO.md, seção 14) ----
   /** Plano (só o servidor grava), o que a conta e este celular já usaram e se a cobrança está ligada. */
   ouvirPlano(aparelho: string, aoMudar: (dados: DadosDoPlano) => void): () => void
+  /** A versão mínima do app (config/app, muda no console do Firebase; seção 31). null = sem mínima ou sem internet. */
+  versaoMinima(): Promise<string | null>
   /** Soma 1 no uso da conta (e, na pelada, no do celular). As regras só deixam somar 1. */
   contarUso(tipo: 'peladas' | 'torneios', aparelho: string): Promise<void>
   /** Torneio novo com crédito: o servidor desconta 1. false = não tinha crédito. */

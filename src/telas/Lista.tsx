@@ -178,6 +178,21 @@ export function Lista({ pelada, cobranca, onApitar }: { pelada: Pelada; cobranca
   // quem assumiu o controle da pelada de outra pessoa não gasta o próprio plano (a pelada é do dono)
   const ajudando = useAjudando()
   const apitar = () => {
+    // o segundo time ainda não está completo (dá para apitar assim, quando falta gente): avisa antes, para não
+    // começar sem perceber. Quem chegar com o jogo rolando entra no próximo time, não neste.
+    const linha = estado.config.linha
+    const noSegundo = Math.min(Math.max(estado.fila.length - linha, 0), linha)
+    if (noSegundo < linha) {
+      return confirmar({
+        titulo: `Time ${estado.filaTimes[1]} incompleto`,
+        mensagem: `O Time ${estado.filaTimes[1]} está com ${noSegundo} de ${linha}. Quem chegar com o jogo rolando entra no próximo time, não neste. Começar assim?`,
+        botao: 'Começar assim', voltar: 'Esperar',
+        aoConfirmar: apitarDeVez,
+      })
+    }
+    apitarDeVez()
+  }
+  const apitarDeVez = () => {
     const primeiro = estado.historico.length === 0 && !ajudando
     if (primeiro && !plano.podeComecarPelada) return setPremium(true)
     if (primeiro && plano.cobrancaAtiva && !plano.premium) void contarUso('peladas').catch(() => null)

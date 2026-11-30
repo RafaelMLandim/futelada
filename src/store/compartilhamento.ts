@@ -17,6 +17,8 @@ import type { Pelada } from './usePelada'
 /** Links do compartilhamento da pelada do dono (null = quem não é o dono, ou sem nuvem: o botão de compartilhar não aparece). */
 export const Compartilhamento = createContext<{
   criarLinks: () => Promise<LinksDaPelada | null>
+  /** A pelada já chegou ao servidor: só então o link funciona para quem abrir (sem internet, ela fica esperando no celular). */
+  noServidor: boolean
   /** Quem pode receber o controle (pessoas com conta ligadas à pelada; PLANO.md, seção 28.3). */
   pessoas: PessoaDaPelada[]
   /** Passa o controle para a pessoa escolhida. false = não deu (sem internet, ou ela saiu da lista). */
@@ -43,7 +45,7 @@ export const publicar = (publicada: Publicada, encerrada: boolean) => void obter
 /** Ouve a pelada na nuvem e quem é este celular (para saber se ele está no controle). */
 export function usePeladaNaNuvem(codigo: string | null) {
   // guarda de qual código é a resposta (trocar de código não mostra a pelada anterior)
-  const [ouvida, setOuvida] = useState<{ codigo: string; dados: PeladaCompartilhada | null } | null>(null)
+  const [ouvida, setOuvida] = useState<{ codigo: string; dados: PeladaCompartilhada | null; noServidor: boolean } | null>(null)
   const [eu, setEu] = useState<{ uid: string; nome: string | null } | null>(null)
   // quem é este celular (o nome vai para a nuvem quando compartilha ou assume o controle)
   useEffect(() => {
@@ -62,13 +64,14 @@ export function usePeladaNaNuvem(codigo: string | null) {
     let parar = () => {}
     let vivo = true
     void obterNuvem().then((nuvem) => {
-      if (nuvem && vivo) parar = nuvem.ouvirPeladaCompartilhada(codigo, (dados) => setOuvida({ codigo, dados }), () => setOuvida({ codigo, dados: null }))
+      if (nuvem && vivo) parar = nuvem.ouvirPeladaCompartilhada(codigo, (dados, noServidor) => setOuvida({ codigo, dados, noServidor }), () => setOuvida({ codigo, dados: null, noServidor: false }))
     })
     return () => { vivo = false; parar() }
   }, [codigo])
   const naNuvem = codigo && ouvida?.codigo === codigo ? ouvida.dados : undefined
   const noControle = !!naNuvem && !!eu && naNuvem.controlador === eu.uid
-  return { naNuvem, eu, noControle }
+  const noServidor = !!naNuvem && ouvida?.codigo === codigo && ouvida.noServidor
+  return { naNuvem, eu, noControle, noServidor }
 }
 
 /** Publica a pelada a cada mudança enquanto este celular está no controle (com um pequeno atraso, para juntar mudanças). */
@@ -95,7 +98,7 @@ export function usePublicar(codigo: string | null, app: Pick<AppState, 'estado' 
 export function useCompartilhamento(pelada: Pelada) {
   const { app, compartilhar, substituir } = pelada
   const codigo = app.compartilhada ?? null
-  const { naNuvem, eu, noControle } = usePeladaNaNuvem(codigo)
+  const { naNuvem, eu, noControle, noServidor } = usePeladaNaNuvem(codigo)
   // antes de a nuvem responder (ou sem internet), o dono segue no controle
   const controlando = !naNuvem || noControle
   const tirarUltima = usePublicar(codigo, app, controlando && naNuvem !== null)
@@ -124,7 +127,10 @@ export function useCompartilhamento(pelada: Pelada) {
       // o mesmo código da lista e da cobrança: um link só para a pelada inteira
       atual = codigoDaPelada(app) ?? novoCodigo()
       chave = novaChave()
-      await nuvem.criarPeladaCompartilhada(atual, { app: { estado: app.estado, crono: app.crono }, nomeDoDono: eu?.nome ?? null }, chave)
+      // não espera o servidor (com internet ruim a janela demorava até 7 s para abrir): ela mostra "Enviando…"
+      // até a pelada chegar, e só então o link (um link de pelada que ainda não chegou dava "Não achamos essa pelada")
+      void nuvem.criarPeladaCompartilhada(atual, { app: { estado: app.estado, crono: app.crono }, nomeDoDono: eu?.nome ?? null }, chave)
+        .catch((erro) => console.error('Não deu para criar a pelada na nuvem', erro))
       compartilhar(atual, chave)
     }
     return { acompanhar: linkDaPelada(atual), controle: linkDeControle(atual, chave) }
@@ -177,7 +183,7 @@ export function useCompartilhamento(pelada: Pelada) {
     return nuvem.passarControleDaPelada(codigo, pessoa.conta, pessoa.nome).catch(() => false)
   }, [codigo, contas, turma, nomeDaTurma])
 
-  return { codigo, criarLinks, naNuvem, controlando, retomar, pessoas, passarPara }
+  return { codigo, criarLinks, noServidor, naNuvem, controlando, retomar, pessoas, passarPara }
 }
 const SEM_PESSOAS: PessoaDaPelada[] = []
 
