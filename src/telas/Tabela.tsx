@@ -87,6 +87,18 @@ export function Tabela({ pelada, data, cobranca }: { pelada: Pelada; data?: stri
     return ok
   }
   const [encerrando, setEncerrando] = useState(false)
+  // Compartilhar e encerrar: gera a imagem, ENCERRA e só então abre o compartilhar. Antes encerrava depois do
+  // compartilhar: quem ia para o WhatsApp e não voltava ao app não encerrava (o controle ficava com a pelada aberta).
+  const compartilharEEncerrar = async () => {
+    setGerando(true)
+    const encerrada = peladaEncerrada(estado, app.crono)
+    const imagem = await fotosDaPelada(encerrada).then((fotos) => imagemDoResumo(encerrada, fotos)).catch(() => null)
+    setGerando(false)
+    if (!imagem) return
+    setEncerrando(false)
+    encerrar()
+    void compartilharImagem(imagem, nomeDoArquivo('selecao')).catch(() => false)
+  }
   // a partida em andamento termina com o placar de agora e conta em tudo (vitória de quem está na frente ou empate)
   const partidaQueVaiFechar = (() => {
     if (!estado.emCampo || (estado.gols.length === 0 && !cronometroComecou(app.crono))) return null
@@ -334,8 +346,8 @@ export function Tabela({ pelada, data, cobranca }: { pelada: Pelada; data?: stri
                     Entrar com Google para guardar no histórico
                   </button>
                 )}
-              {/* compartilha a imagem e, se não cancelou, encerra */}
-              <button className="btn" disabled={gerando} onClick={async () => { if (await compartilhar()) { setEncerrando(false); encerrar() } }}>
+              {/* gera a imagem, encerra e abre o compartilhar (encerra mesmo se a pessoa não voltar ao app) */}
+              <button className="btn" disabled={gerando} onClick={() => void compartilharEEncerrar()}>
                 <Icone nome="compartilhar" /> {gerando ? 'Gerando a imagem…' : 'Compartilhar e encerrar'}
               </button>
               <button className="btn r sm" onClick={() => { setEncerrando(false); encerrar() }}>Encerrar sem compartilhar</button>

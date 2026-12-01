@@ -35,11 +35,18 @@ describe('pelada compartilhada', () => {
     await assertSucceeds(updateDoc(doc(carla(), PELADA), { controlador: 'carla', nomeDoControlador: 'Carla' }))
   }
 
-  test('quem tem o código acompanha (até anônimo); sem login, não', async () => {
+  test('acompanhar é só com conta (no app, seção 33): o link aberto sem login (anônimo) não vê o jogo', async () => {
     await criarPeladaDaAna()
     await assertSucceeds(getDoc(doc(beto(), PELADA)))
-    await assertSucceeds(getDoc(doc(anonimo(), PELADA)))
+    await assertFails(getDoc(doc(anonimo(), PELADA)))
     await assertFails(getDoc(doc(semLogin(), PELADA)))
+    // código livre: qualquer um confere (para criar a pelada)
+    await assertSucceeds(getDoc(doc(anonimo(), 'peladas/LIVRE1')))
+  })
+
+  test('dono anônimo (sem conta) vê a própria pelada', async () => {
+    await assertSucceeds(setDoc(doc(anonimo(), 'peladas/ANON12'), { dono: 'anonimo', controlador: 'anonimo', app: app(0), encerrada: false, atualizadaEm: 1 }))
+    await assertSucceeds(getDoc(doc(anonimo(), 'peladas/ANON12')))
   })
 
   test('ninguém lista as peladas dos outros', async () => {

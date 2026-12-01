@@ -204,9 +204,11 @@ service cloud.firestore {
         return get(/databases/$(database)/documents/peladas/$(codigo)/pedidos/$(request.auth.uid)).data.chave
           == get(/databases/$(database)/documents/peladas/$(codigo)/privado/chave).data.valor;
       }
-      // get = quem tem o código. Listar: só quem está nas `contas` da pelada (a turma, PLANO.md, seção 28), e só
-      // pedindo pelas próprias (where contas array-contains o próprio uid): ninguém descobre a pelada dos outros
-      allow get: if request.auth != null;
+      // get = quem tem conta (acompanhar é só no app, PLANO.md, seção 33: o link aberto sem login não vê o jogo),
+      // a dona e quem está no controle (mesmo sem conta) e o código livre (para criar). Listar: só quem está nas
+      // `contas` da pelada (a turma, seção 28), e só pelas próprias: ninguém descobre a pelada dos outros
+      allow get: if request.auth != null && (comConta() || resource == null
+        || resource.data.dono == request.auth.uid || resource.data.controlador == request.auth.uid);
       allow list: if comConta() && request.auth.uid in resource.data.contas;
       allow create: if request.auth != null && request.resource.data.dono == request.auth.uid
         && request.resource.data.controlador == request.auth.uid;

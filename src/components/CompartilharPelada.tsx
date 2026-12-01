@@ -7,42 +7,33 @@ import { compartilharTexto } from '../utils/nativo'
 import { Icone } from './Icone'
 import { QrCode } from './QrCode'
 
-type Tipo = 'acompanhar' | 'controle'
-
-const EXPLICACAO: Record<Tipo, string> = {
-  acompanhar: 'O link da pelada: o mesmo da lista e do pagamento. Quem abrir vê a fila, o jogo e a tabela ao vivo, sem login e sem poder mexer em nada.',
-  controle: 'Para alguém marcar a pelada no seu lugar (por exemplo, se o seu celular vai descarregar). Toque em quem vai marcar: o celular dela assume e o seu passa a só acompanhar. Você retoma quando quiser.',
-}
-const MENSAGEM: Record<Tipo, string> = {
-  acompanhar: 'Acompanhe a pelada ao vivo (fila, jogo e tabela)',
-  controle: 'Assuma o controle da pelada (marcar gols, fila e jogos)',
-}
+const EXPLICACAO = 'Para alguém marcar a pelada no seu lugar (por exemplo, se o seu celular vai descarregar). Toque em quem vai marcar: o celular dela assume e o seu passa a só acompanhar. Você retoma quando quiser.'
+const MENSAGEM = 'Assuma o controle da pelada (marcar gols, fila e jogos)'
 
 /**
- * Botão da barra do topo (PLANO.md, seção 16): o link para acompanhar a pelada ao vivo e o link para
- * passar o controle para outra pessoa, cada um com o QR code (para passar de um celular para o outro).
+ * Botão da barra do topo (PLANO.md, seções 16 e 33): passar o controle para outra pessoa (da lista ou, para quem
+ * não está nela, pelo QR code). Não tem mais o link de acompanhar: o ao vivo é só no app, e a pelada aparece
+ * sozinha para quem é da turma (seção 28).
  */
 export function BotaoCompartilhar() {
   const compartilhamento = useContext(Compartilhamento)
   const [links, setLinks] = useState<LinksDaPelada | null>(null)
-  const [tipo, setTipo] = useState<Tipo>('acompanhar')
   const [aviso, setAviso] = useState<string | null>(null)
   // passar o controle: primeiro a lista de pessoas; o QR code (link de controle) só para quem não está nela
   const [comQrCode, setComQrCode] = useState(false)
   const confirmar = useConfirmar()
   // bateria em 15% ou menos (fora da tomada): o botão fica piscando, para passar o controle a tempo
   const bateriaFraca = useBateriaFraca()
-  const abrir = async (inicial: Tipo = bateriaFraca ? 'controle' : 'acompanhar') => {
+  const abrir = async () => {
     if (!compartilhamento) return
     setAviso(null)
     setComQrCode(false)
-    setTipo(inicial)
     const criados = await compartilhamento.criarLinks()
     if (criados) setLinks(criados)
     else setAviso('Sem conexão com a nuvem agora. Tente de novo.')
   }
   if (!compartilhamento) return null
-  const link = links?.[tipo] ?? ''
+  const link = links?.controle ?? ''
   const copiar = async () => {
     await navigator.clipboard.writeText(link).catch(() => null)
     setAviso('Link copiado! É só colar na conversa.')
@@ -58,34 +49,26 @@ export function BotaoCompartilhar() {
     },
   })
   const enviar = async () => {
-    if (!(await compartilharTexto({ text: `${MENSAGEM[tipo]}: ${link}` }))) await copiar()
+    if (!(await compartilharTexto({ text: `${MENSAGEM}: ${link}` }))) await copiar()
   }
 
   return (
     <>
-      <button className={'ib s' + (bateriaFraca ? ' piscando' : '')} aria-label={bateriaFraca ? 'Compartilhar a pelada (bateria fraca)' : 'Compartilhar a pelada'} onClick={() => void abrir()}>
+      <button className={'ib s' + (bateriaFraca ? ' piscando' : '')} aria-label={bateriaFraca ? 'Passar o controle (bateria fraca)' : 'Passar o controle'} onClick={() => void abrir()}>
         <Icone nome="compartilhar" />
       </button>
       {links && (
-        <div className="modal" role="dialog" aria-modal="true" aria-label="Compartilhar a pelada" onClick={() => setLinks(null)}>
+        <div className="modal" role="dialog" aria-modal="true" aria-label="Passar o controle" onClick={() => setLinks(null)}>
           <section className="panel" onClick={(evento) => evento.stopPropagation()}>
-            <div className="ph">Compartilhar a pelada</div>
+            <div className="ph">Passar o controle</div>
             <div className="pb" style={{ display: 'grid', gap: 10 }}>
-              <div role="tablist" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
-                {(['acompanhar', 'controle'] as const).map((opcao) => (
-                  <button key={opcao} role="tab" aria-selected={tipo === opcao} className={'btn sm' + (tipo === opcao ? '' : ' w')}
-                    onClick={() => { setTipo(opcao); setAviso(null); setComQrCode(false) }}>
-                    {opcao === 'acompanhar' ? 'Acompanhar' : 'Passar o controle'}
-                  </button>
-                ))}
-              </div>
-              <div style={{ fontWeight: 600, lineHeight: 1.45, color: 'var(--navy)' }}>{EXPLICACAO[tipo]}</div>
-              {tipo === 'controle' && comQrCode && (
+              <div style={{ fontWeight: 600, lineHeight: 1.45, color: 'var(--navy)' }}>{EXPLICACAO}</div>
+              {comQrCode && (
                 <div className="tag t-warn" style={{ justifySelf: 'center', whiteSpace: 'normal', height: 'auto', padding: '4px 8px' }}>
                   Mande só para quem vai marcar a pelada
                 </div>
               )}
-              {tipo === 'controle' && !comQrCode && (
+              {!comQrCode && (
                 <>
                   {compartilhamento.pessoas.length === 0 && (
                     <div className="mut" style={{ textAlign: 'center' }}>Ninguém com conta na pelada ainda. Quem confirmar presença com a conta ou jogar ligado a ela aparece aqui.</div>
@@ -101,11 +84,11 @@ export function BotaoCompartilhar() {
                   <button className="lnk" style={{ justifySelf: 'center' }} onClick={() => { setComQrCode(true); setAviso(null) }}>Não está na lista? Mostrar o QR code</button>
                 </>
               )}
-              {(tipo === 'acompanhar' || comQrCode) && !compartilhamento.noServidor && <EnviandoAPelada />}
-              {(tipo === 'acompanhar' || comQrCode) && compartilhamento.noServidor && (
+              {comQrCode && !compartilhamento.noServidor && <EnviandoAPelada />}
+              {comQrCode && compartilhamento.noServidor && (
                 <>
                   <div style={{ display: 'flex', justifyContent: 'center' }}><QrCode texto={link} /></div>
-                  <div className="mut" aria-label={`Link para ${tipo === 'acompanhar' ? 'acompanhar' : 'passar o controle'}`}
+                  <div className="mut" aria-label="Link para passar o controle"
                     style={{ wordBreak: 'break-all', textAlign: 'center', fontSize: 13 }}>{link}</div>
                   {aviso && <div role="status" className="tag t-ok" style={{ justifySelf: 'center' }}>{aviso}</div>}
                   <button className="btn" onClick={() => void enviar()}><Icone nome="compartilhar" /> Enviar o link</button>

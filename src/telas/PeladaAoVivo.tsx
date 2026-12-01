@@ -1,6 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { Barra } from '../components/Barra'
-import { BaixeOApp } from '../components/BaixeOApp'
 import { Icone, type NomeIcone } from '../components/Icone'
 import type { PeladaCompartilhada } from '../nuvem/tipos'
 import { usePeladaNaNuvem } from '../store/compartilhamento'
@@ -86,14 +85,12 @@ export function AcompanharPelada({ codigo, aoVoltar, abas }: { codigo: string; a
   const { naNuvem: dados } = usePeladaNaNuvem(codigo)
   useVoltar(!!aoVoltar, () => aoVoltar?.())
   if (!dados) return <SemPelada carregando={dados === undefined} />
-  // no navegador do celular, o convite para baixar o app (no app, nada)
-  const extra = <><BaixeOApp />{abas}</>
-  if (dados.encerrada) return <PeladaEncerrada dados={dados} aoFechar={aoVoltar} extra={extra} />
+  if (dados.encerrada) return <PeladaEncerrada dados={dados} aoFechar={aoVoltar} extra={abas} />
   const voltar = aoVoltar && (
     <button className="lnk" onClick={aoVoltar} style={{ color: '#fff', fontWeight: 700, fontSize: 13 }}>← Voltar</button>
   )
   return (
-    <PeladaAoVivo dados={dados} extra={extra} faixa={(
+    <PeladaAoVivo dados={dados} extra={abas} faixa={(
       <Faixa cor="var(--vermelho)">{voltar}<span aria-hidden="true">●</span> AO VIVO · só acompanhando{dados.nomeDaTurma ? ` · ${dados.nomeDaTurma}` : dados.nomeDoDono ? ` · pelada de ${dados.nomeDoDono}` : ''}</Faixa>
     )} />
   )

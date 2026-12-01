@@ -103,7 +103,7 @@ export function Lista({ pelada, cobranca, onApitar }: { pelada: Pelada; cobranca
     const endereco = await link.criarLink().catch(() => null)
     if (!endereco) return setAvisoDoLink('Não deu para criar o link. Confira a internet.')
     // o mesmo link serve a semana toda: a lista agora, o jogo ao vivo e o pagamento depois
-    const texto = `⚽ Vai jogar hoje? Coloque seu nome na lista (no mesmo link dá para ver o jogo ao vivo): ${endereco}`
+    const texto = `⚽ Vai jogar hoje? Coloque seu nome na lista: ${endereco}\n\n📲 O jogo ao vivo é no app Dois ou Dez.`
     if (!(await compartilharTexto({ text: texto }))) { await navigator.clipboard.writeText(texto).catch(() => null); setAvisoDoLink('Link copiado! Cole no grupo.') }
   }
   const [ehEle, setEhEle] = useState<{ nome: string; jogador: JogadorDaTurma } | null>(null)

@@ -1549,3 +1549,18 @@ Decidido: a carta do torneio fica **separada** da pelada; quem foi digitado pelo
 - **Causa provável da lentidão no iPhone:** desde o Safari/iOS 26.4, o WebKit recebe a resposta do Firestore em cerca de 0,1 s, mas só a entrega quando chega o sinal de vida de 30 s. Cada ação que espera o banco (criar a pelada, compartilhar, carregar a lista) levava de 10 a 30 s. Os testers do TestFlight estão no iOS 27.0.1 e 27.2.1. Fonte: firebase-js-sdk #9789. O Firebase diz que o bug é do WebKit e não vai mudar o SDK. O Android e o Chrome não são afetados.
 - **Correção:** `experimentalForceLongPolling: true` só nos aparelhos da Apple (`navegadorDaApple()`: o app no iPhone, qualquer navegador no iPhone/iPad, inclusive o do WhatsApp, e o Safari no Mac). Vários desenvolvedores confirmaram que resolve na #9789. No Android e no Chrome segue o normal.
 - **Teste local:** com o agente de iPhone, o app usa o long polling e grava em menos de 0,1 s. O Chrome não tem o bug, então isso prova que nada quebrou. Que resolve, só o iPhone de verdade confirma.
+
+## 33. Acompanhar só no app, encerrar pelo controle e vários organizadores (30/11/2026)
+
+**Decisões (30/11):**
+- **O jogo ao vivo é exclusivo do app.** O link da pelada (`?pelada=`, e os antigos `?ver=`/`?lista=`) continua com **Presença** e **Pagar**. A aba "● Ao vivo" no navegador vira o convite "O jogo ao vivo é no app", com a loja do aparelho (Play Store; no iPhone, o TestFlight até sair na App Store; no computador, as duas). No app, quem é da turma vê a pelada sozinha em "Peladas de hoje" (seção 28).
+  - **Na nuvem:** `peladas/{código}` só se lê com conta (não anônima), ou sendo a dona ou quem está no controle, ou com o código livre (para criar). O link aberto sem login não lê o jogo.
+  - **No compartilhar** sai o "Acompanhar" (e o QR dele): o botão vira só "Passar o controle". O texto do link de presença avisa "📲 O jogo ao vivo é no app Dois ou Dez".
+  - **Risco aceito:** no iPhone, quem não está no TestFlight não acompanha até o app sair na App Store.
+  - **Faixa do topo** ("AO VIVO · só acompanhando", "Você está no controle"…): começa abaixo da barra de status do celular (a hora e os ícones ficavam em cima do texto).
+- **Encerrar pelo controle (bug de 30/11):** o irmão do organizador, no controle, tocou "Compartilhar e encerrar", foi para o WhatsApp e a pelada não encerrou: o app só encerrava **depois** do compartilhar, quando a pessoa voltava ao app. Confirmado no Firestore (`AgkFOOoOy02Z7Nlv1qvV-20261130`: só ficou encerrada às 22:20, quando o dono retomou e encerrou). **Correção:** gera a imagem, **encerra** e só então abre o compartilhar. Vale para o dono também.
+- **Vários organizadores e peladas grátis por turma (a fazer):**
+  - Em vez de diminuir as 10 peladas grátis, **o grátis passa a ser contado por turma** (além de por conta e por celular, como hoje): trocar o organizador não dá peladas novas. Muda a decisão da seção 14.1 ("revezar organizador não é bloqueado").
+  - **Se um organizador da turma tem Premium, a turma toda está liberada** (um paga, todos organizam).
+  - **Co-organizadores:** o dono convida pessoas com conta para organizar a turma; qualquer um deles começa a pelada, e ela entra no histórico da turma. Passar a organização = trocar o dono.
+  - **O que muda por baixo:** hoje a turma, os jogadores e o histórico ficam dentro da conta do dono (`usuarios/{uid}/…`). Com vários organizadores, a turma vira um documento compartilhado (`turmas/{id}` com `organizadores`), e as turmas de hoje são migradas. É a maior parte; detalhar antes de fazer.
