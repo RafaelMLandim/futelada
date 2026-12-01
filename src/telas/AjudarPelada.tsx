@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { useTurmas } from '../store/turmas'
 import { obterNuvem } from '../nuvem'
 import type { PeladaCompartilhada } from '../nuvem/tipos'
 import { publicar, usePeladaNaNuvem, usePublicar } from '../store/compartilhamento'
@@ -18,16 +19,19 @@ import { PeladaEncerrada } from './PeladaEncerrada'
  */
 export function AjudarPelada({ codigo, chave, aoVoltar }: { codigo: string; chave: string; aoVoltar?: () => void }) {
   const { naNuvem, eu, noControle } = usePeladaNaNuvem(codigo)
-  useVoltar(!!aoVoltar && !!noControle, () => aoVoltar?.())
+  const { turmas } = useTurmas()
+  // organizador da turma da pelada (seção 33): assume sem o link de controle, como o dono
+  const organizo = !!naNuvem?.turma && !!turmas?.some((turma) => turma.id === naNuvem.turma)
+  useVoltar(!!aoVoltar && (!!noControle || (organizo && !chave)), () => aoVoltar?.())
   const confirmar = useConfirmar()
   const [erro, setErro] = useState<string | null>(null)
   if (!naNuvem || !eu) return <SemPelada carregando={naNuvem === undefined || !eu} />
 
   const dono = naNuvem.nomeDoDono ?? 'quem criou a pelada'
-  if (naNuvem.encerrada) return <PeladaEncerrada dados={naNuvem} aviso={`foi para o histórico de ${dono}`} />
+  if (naNuvem.encerrada) return <PeladaEncerrada dados={naNuvem} aviso={naNuvem.turma && naNuvem.nomeDaTurma ? `foi para o histórico da ${naNuvem.nomeDaTurma}` : `foi para o histórico de ${dono}`} />
   if (noControle) return <PeladaControlada key={naNuvem.dono} dados={naNuvem} codigo={codigo} aoVoltar={aoVoltar} />
   // sem chave, não tem como assumir: o dono retomou (ou passou para outra pessoa) e este celular só acompanha
-  if (!chave) return <AcompanharPelada codigo={codigo} aoVoltar={aoVoltar} />
+  if (!chave && !organizo) return <AcompanharPelada codigo={codigo} aoVoltar={aoVoltar} />
 
   const assumir = () => confirmar({
     titulo: 'Assumir o controle?',
@@ -35,8 +39,8 @@ export function AjudarPelada({ codigo, chave, aoVoltar }: { codigo: string; chav
     botao: 'Assumir',
     aoConfirmar: async () => {
       const nuvem = await obterNuvem()
-      const conseguiu = await nuvem?.assumirControleDaPelada(codigo, chave, eu.nome).catch(() => false)
-      setErro(conseguiu ? null : 'Esse link de controle não vale. Peça um novo para quem criou a pelada.')
+      const conseguiu = await nuvem?.assumirControleDaPelada(codigo, chave || null, eu.nome).catch(() => false)
+      setErro(conseguiu ? null : organizo ? 'Não deu para assumir. Confira a internet e tente de novo.' : 'Esse link de controle não vale. Peça um novo para quem criou a pelada.')
     },
   })
   return (
@@ -45,6 +49,7 @@ export function AjudarPelada({ codigo, chave, aoVoltar }: { codigo: string; chav
       extra={(
         <div className="pb" style={{ display: 'grid', gap: 6, background: '#fff' }}>
           <button className="btn" onClick={assumir}>Assumir o controle</button>
+          {aoVoltar && <button className="btn w sm" onClick={aoVoltar}>Voltar</button>}
           {erro && <div role="status" className="mut" style={{ color: 'var(--vermelho)', fontWeight: 700, textAlign: 'center' }}>{erro}</div>}
         </div>
       )} />
@@ -68,7 +73,7 @@ function PeladaControlada({ dados, codigo, aoVoltar }: { dados: PeladaCompartilh
   }), [pelada, codigo])
   const dono = dados.nomeDoDono ?? 'quem criou a pelada'
   return (
-    <Ajudando.Provider value={{ nomeDoDono: dados.nomeDoDono }}>
+    <Ajudando.Provider value={{ nomeDoDono: dados.nomeDoDono, nomeDaTurma: dados.turma ? dados.nomeDaTurma : null }}>
       <AbasDaPelada pelada={doAjudante} faixa={(
         <Faixa cor="var(--verde)">
           {aoVoltar && <button className="lnk" onClick={aoVoltar} style={{ color: '#fff', fontWeight: 700, fontSize: 13 }}>← Voltar</button>}

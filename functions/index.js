@@ -11,7 +11,7 @@ import { defineSecret } from 'firebase-functions/params'
 import { codigoValido, idDaPeladaNaCarta, jogadoresDoTorneioValidos, jogadoresValidos } from './carta.js'
 import { denunciaValida, deveRemover, idDaDenuncia } from './denuncia.js'
 import { quemRecebe, resumoDoHistoricoValido } from './historico.js'
-import { aplicarEvento } from './plano.js'
+import { aplicarEvento, decidirComeco } from './plano.js'
 import { getAuth } from 'firebase-admin/auth'
 import nodemailer from 'nodemailer'
 import { chaveDoEmail, emailValido, montarEmail, PEDIDOS_POR_HORA, registrarPedido } from './senha.js'
@@ -68,6 +68,45 @@ export const usarCreditoDeTorneio = onCall(async (req) => {
   })
 })
 
+/**
+ * Começar a pelada (contador duplo, PLANO.md, seção 33): confere as peladas grátis da turma e da conta (e do celular)
+ * e o Premium de todos os organizadores da turma; se for grátis, conta 1 nos três. Só um organizador da turma começa.
+ */
+export const comecarPeladaDaTurma = onCall(async (req) => {
+  const uid = req.auth?.uid
+  if (!uid || req.auth.token.firebase?.sign_in_provider === 'anonymous') throw new HttpsError('unauthenticated', 'Entre com a sua conta.')
+  const { turma, aparelho } = req.data ?? {}
+  const idValido = (valor) => typeof valor === 'string' && valor.length > 0 && valor.length <= 100 && !valor.includes('/')
+  if ((turma != null && !idValido(turma)) || (aparelho != null && !idValido(aparelho))) throw new HttpsError('invalid-argument', 'Pedido inválido.')
+  return db.runTransaction(async (t) => {
+    const refDaTurma = turma ? db.doc(`turmas/${turma}`) : null
+    const refDoAparelho = aparelho ? db.doc(`aparelhos/${aparelho}`) : null
+    const refDaConta = db.doc(`contadores/${uid}`)
+    const [config, daTurma, daConta, doAparelho] = await Promise.all([
+      t.get(db.doc('config/cobranca')), refDaTurma ? t.get(refDaTurma) : null, t.get(refDaConta), refDoAparelho ? t.get(refDoAparelho) : null,
+    ])
+    // turma antiga (ainda não migrada): conta só a conta, como antes
+    const compartilhada = daTurma?.exists ? daTurma.data() : null
+    if (compartilhada && !(compartilhada.organizadores ?? []).includes(uid)) throw new HttpsError('permission-denied', 'Só os organizadores da turma começam a pelada.')
+    const organizadores = [...new Set([uid, ...(compartilhada?.organizadores ?? [])])].slice(0, 10)
+    const planos = await Promise.all(organizadores.map((conta) => t.get(db.doc(`planos/${conta}`))))
+    const decisao = decidirComeco({
+      cobrancaAtiva: config.data()?.ativa === true,
+      premiumAte: planos.map((plano) => plano.data()?.premiumAte ?? null),
+      agora: Date.now(),
+      daTurma: compartilhada ? (compartilhada.peladasGratis ?? 0) : null,
+      daConta: Math.max(daConta.data()?.peladas ?? 0, doAparelho?.data()?.peladas ?? 0),
+    })
+    if (!decisao.ok) return { ok: false, motivo: decisao.motivo }
+    if (decisao.contar) {
+      t.set(refDaConta, { peladas: FieldValue.increment(1) }, { merge: true })
+      if (refDoAparelho) t.set(refDoAparelho, { peladas: FieldValue.increment(1) }, { merge: true })
+      if (compartilhada) t.update(refDaTurma, { peladasGratis: FieldValue.increment(1) })
+    }
+    return { ok: true }
+  })
+})
+
 /** Pelada encerrada: grava na carta de quem jogou com conta. Só o servidor grava, e o id impede de somar duas vezes. */
 export const registrarPeladaNaCarta = onCall(async (req) => {
   const uid = req.auth?.uid
@@ -76,7 +115,10 @@ export const registrarPeladaNaCarta = onCall(async (req) => {
   const jogadores = jogadoresValidos(req.data?.jogadores)
   if (!Number.isInteger(data) || data <= 0 || !jogadores) throw new HttpsError('invalid-argument', 'Resumo da pelada inválido.')
   const idDaTurma = typeof turma === 'string' && turma && !turma.includes('/') ? turma : null
-  const nomeDaTurma = idDaTurma ? ((await db.doc(`usuarios/${uid}/turmas/${idDaTurma}`).get()).data()?.nome ?? 'Pelada') : 'Pelada'
+  // o nome: da turma compartilhada (seção 33); turma antiga, da conta de quem encerrou
+  const nomeDaTurma = idDaTurma
+    ? ((await db.doc(`turmas/${idDaTurma}`).get()).data()?.nome ?? (await db.doc(`usuarios/${uid}/turmas/${idDaTurma}`).get()).data()?.nome ?? 'Pelada')
+    : 'Pelada'
   const lote = db.batch()
   for (const { conta, ...numeros } of jogadores) {
     lote.set(db.doc(`cartas/${conta}/peladas/${idDaPeladaNaCarta(uid, data)}`), {

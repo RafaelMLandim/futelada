@@ -10,8 +10,8 @@ import { fotoSemFundo } from '../utils/foto'
 import { primeiroNome, useDadosDoJogador } from '../store/carta'
 import { useConta } from '../store/conta'
 import { useJogadoresDaTurma } from '../store/turmas'
-import { contarUso, usePlano } from '../store/plano'
-import { TelaPremium } from '../components/TelaPremium'
+import { comecarPelada, usePlano } from '../store/plano'
+import { TelaPremium, type MotivoPremium } from '../components/TelaPremium'
 import { Aviso } from '../components/Aviso'
 import { Barra } from '../components/Barra'
 import { BotaoDesfazer } from '../components/BotaoDesfazer'
@@ -174,7 +174,8 @@ export function Lista({ pelada, cobranca, onApitar }: { pelada: Pelada; cobranca
   }
   // Plano pago (PLANO.md, seção 14): a pelada conta no 1º "Apitar" do dia
   const plano = usePlano()
-  const [premium, setPremium] = useState(false)
+  const [premium, setPremium] = useState<MotivoPremium | null>(null)
+  const [conferindo, setConferindo] = useState(false) // o servidor confere as peladas grátis antes do primeiro apito
   // quem assumiu o controle da pelada de outra pessoa não gasta o próprio plano (a pelada é do dono)
   const ajudando = useAjudando()
   const apitar = () => {
@@ -190,12 +191,18 @@ export function Lista({ pelada, cobranca, onApitar }: { pelada: Pelada; cobranca
         aoConfirmar: apitarDeVez,
       })
     }
-    apitarDeVez()
+    void apitarDeVez()
   }
-  const apitarDeVez = () => {
+  const apitarDeVez = async () => {
     const primeiro = estado.historico.length === 0 && !ajudando
-    if (primeiro && !plano.podeComecarPelada) return setPremium(true)
-    if (primeiro && plano.cobrancaAtiva && !plano.premium) void contarUso('peladas').catch(() => null)
+    // contador duplo (seção 33): a turma e a conta; o Premium de qualquer organizador da turma libera
+    if (primeiro && plano.cobrancaAtiva && !plano.premium) {
+      if (conferindo) return
+      setConferindo(true)
+      const comeco = await comecarPelada(estado.config.turma ?? null).catch(() => ({ ok: true }) as const)
+      setConferindo(false)
+      if (!comeco.ok) return setPremium(comeco.motivo === 'turma' ? 'peladasDaTurma' : 'peladas')
+    }
     // primeiro jogo: mistura os jogadores dos 2 primeiros times (se ligado nos Ajustes)
     aplicar((e) => comecar(e.config.sortearInicio ? sortearPrimeirosTimes(e) : e), true)
     onApitar()
@@ -500,7 +507,7 @@ export function Lista({ pelada, cobranca, onApitar }: { pelada: Pelada; cobranca
           </section>
         </div>
       )}
-      {premium && <TelaPremium motivo="peladas" jogadores={todosOsJogadores(estado).length} onFechar={() => setPremium(false)} />}
+      {premium && <TelaPremium motivo={premium} jogadores={todosOsJogadores(estado).length} onFechar={() => setPremium(null)} />}
       {repetido && (
         <Aviso titulo="Nome repetido" onFechar={() => { setRepetido(null); campo.current?.focus() }}>
           Já tem um <b>{repetido}</b> na lista. Adicione o sobrenome ou um apelido.

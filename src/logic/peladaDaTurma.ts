@@ -16,13 +16,16 @@ export type PessoaDaPelada = { conta: string; nome: string; hoje: boolean }
  * com a conta e os jogadores da turma ligados a uma conta (sem os arquivados). Sem o dono e sem repetir; quem está
  * hoje vem primeiro, cada grupo em ordem alfabética.
  */
-export function pessoasDaPelada(estado: Estado, turma: readonly JogadorDaTurma[], confirmados: readonly { conta: string; nome: string }[], dono: string): PessoaDaPelada[] {
+export function pessoasDaPelada(estado: Estado, turma: readonly JogadorDaTurma[], confirmados: readonly { conta: string; nome: string }[], dono: string,
+  organizadores: readonly { conta: string; nome: string }[] = []): PessoaDaPelada[] {
   const pessoas = new Map<string, PessoaDaPelada>()
   const incluir = (conta: string, nome: string, hoje: boolean) => { if (conta !== dono && !pessoas.has(conta)) pessoas.set(conta, { conta, nome, hoje }) }
   const nomes = new Map([...todosOsJogadores(estado), ...estado.historico.flatMap((partida) => [...partida.timeA.jogadores, ...partida.timeB.jogadores])].map((jogador) => [jogador.id, jogador.nome]))
   for (const [id, conta] of Object.entries(contasDaPelada(estado))) incluir(conta, nomes.get(id) ?? nomeDoGoleiro(estado, conta) ?? id, true)
   for (const confirmado of confirmados) incluir(confirmado.conta, confirmado.nome, true)
   for (const jogador of turma) if (jogador.conta && !jogador.arquivado) incluir(jogador.conta, jogador.nome, false)
+  // os outros organizadores da turma (seção 33) veem a pelada no app e podem receber o controle
+  for (const organizador of organizadores) incluir(organizador.conta, organizador.nome, false)
   return [...pessoas.values()].sort((a, b) => Number(b.hoje) - Number(a.hoje) || a.nome.localeCompare(b.nome, 'pt-BR'))
 }
 

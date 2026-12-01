@@ -64,7 +64,8 @@ export function PeladaApp() {
     if (escolhida.minha) return comecarDaTurma(escolhida.turma, false)
     // antes do organizador começar, a lista do dia ainda pode não existir: quem é da turma abre (em nome do dono)
     if (!escolhida.aoVivo) await obterNuvem().then((nuvem) => nuvem?.abrirListaDoDia(escolhida.codigo, escolhida.organizador, dataHoje())).catch(() => null)
-    setAbertaDeHoje({ codigo: escolhida.codigo, marcar: escolhida.noControle })
+    // organizador da turma (seção 33): abre a pelada de outro organizador com o "Assumir o controle"
+    setAbertaDeHoje({ codigo: escolhida.codigo, marcar: escolhida.noControle || (escolhida.organizo && !!escolhida.aoVivo) })
   }
 
   // Quem ajudou encerrou a pelada: o celular do dono guarda sozinho no histórico dele (só ele grava na

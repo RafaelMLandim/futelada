@@ -9,6 +9,7 @@ export const SomenteLeitura = createContext(false)
 export const useSomenteLeitura = () => useContext(SomenteLeitura)
 
 /** Assumiu o controle da pelada de outra pessoa (null = é a própria pelada). */
-export const Ajudando = createContext<{ nomeDoDono: string | null } | null>(null)
+/** `nomeDaTurma`: pelada de turma (seção 33): o encerramento vai para o histórico da turma, que todos os organizadores veem. */
+export const Ajudando = createContext<{ nomeDoDono: string | null; nomeDaTurma?: string | null } | null>(null)
 
 export const useAjudando = () => useContext(Ajudando)

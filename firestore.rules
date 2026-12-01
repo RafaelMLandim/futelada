@@ -50,12 +50,66 @@ service cloud.firestore {
       function comContaNaAgenda() { return request.auth != null && request.auth.token.firebase.sign_in_provider != 'anonymous'; }
       allow get: if comContaNaAgenda() && (resource.data.dono == request.auth.uid || request.auth.uid in resource.data.contas);
       allow list: if comContaNaAgenda() && request.auth.uid in resource.data.contas;
-      allow create, update: if comContaNaAgenda() && request.resource.data.dono == request.auth.uid
-        && (resource == null || resource.data.dono == request.auth.uid)
+      // turma compartilhada (seção 33): qualquer organizador grava, e o dono da agenda é o dono da turma;
+      // turma antiga (só na conta, antes da migração): só o dono
+      function turmaDaAgenda() { return /databases/$(database)/documents/turmas/$(turma); }
+      allow create, update: if comContaNaAgenda()
+        && ((exists(turmaDaAgenda()) && request.auth.uid in get(turmaDaAgenda()).data.organizadores
+              && request.resource.data.dono == get(turmaDaAgenda()).data.dono)
+          || (!exists(turmaDaAgenda()) && request.resource.data.dono == request.auth.uid
+              && (resource == null || resource.data.dono == request.auth.uid)))
         && request.resource.data.keys().hasOnly(['dono', 'nomeDoDono', 'nomeDaTurma', 'dias', 'hora', 'contas'])
         && request.resource.data.contas is list && request.resource.data.contas.size() <= 300
         && request.resource.data.dias is list && request.resource.data.dias.size() <= 7;
       allow delete: if request.auth != null && resource.data.dono == request.auth.uid;
+    }
+
+    // ---- Turma compartilhada (PLANO.md, seção 33) ----
+    // Os organizadores leem e mudam o nome, os dias e a hora; o dono convida e tira organizadores e passa a
+    // organização (o dono é sempre um dos organizadores); quem não é o dono só pode sair. As peladas grátis da
+    // turma (`peladasGratis`) só o servidor conta. Os jogadores e o histórico: os organizadores; apagar, só o dono.
+    match /turmas/{turma} {
+      function comContaNaTurma() { return request.auth != null && request.auth.token.firebase.sign_in_provider != 'anonymous'; }
+      function daTurma() { return get(/databases/$(database)/documents/turmas/$(turma)).data; }
+      function organizador() { return comContaNaTurma() && request.auth.uid in daTurma().organizadores; }
+      function camposDaTurma(dados) {
+        return dados.keys().hasOnly(['nome', 'criadaEm', 'dias', 'hora', 'dono', 'organizadores', 'nomesDosOrganizadores', 'peladasGratis'])
+          && dados.nome is string && dados.nome.size() > 0 && dados.nome.size() <= 40
+          && dados.organizadores is list && dados.organizadores.size() <= 10 && dados.dono in dados.organizadores
+          && (!('dias' in dados) || (dados.dias is list && dados.dias.size() <= 7));
+      }
+      function mudou() { return request.resource.data.diff(resource.data).affectedKeys(); }
+      function nomesMudados() {
+        return request.resource.data.get('nomesDosOrganizadores', {}).diff(resource.data.get('nomesDosOrganizadores', {})).affectedKeys();
+      }
+      // get de uma turma que não existe: a migração confere antes de criar
+      allow get: if comContaNaTurma() && (resource == null || request.auth.uid in resource.data.organizadores);
+      allow list: if comContaNaTurma() && request.auth.uid in resource.data.organizadores;
+      allow create: if comContaNaTurma() && camposDaTurma(request.resource.data)
+        && request.resource.data.dono == request.auth.uid && request.resource.data.organizadores == [request.auth.uid]
+        && !('peladasGratis' in request.resource.data);
+      allow update: if comContaNaTurma() && request.auth.uid in resource.data.organizadores && camposDaTurma(request.resource.data)
+        && request.resource.data.get('peladasGratis', 0) == resource.data.get('peladasGratis', 0)
+        && request.resource.data.criadaEm == resource.data.criadaEm
+        && (
+          // o dono: tudo (convidar, tirar, passar a organização)
+          resource.data.dono == request.auth.uid
+          // qualquer organizador: o nome, os dias, a hora e o próprio nome na lista
+          || (mudou().hasOnly(['nome', 'dias', 'hora', 'nomesDosOrganizadores']) && nomesMudados().hasOnly([request.auth.uid])
+              && request.resource.data.dono == resource.data.dono && request.resource.data.organizadores == resource.data.organizadores)
+          // quem não é o dono sai da organização (só ele mesmo)
+          || (mudou().hasOnly(['organizadores', 'nomesDosOrganizadores']) && nomesMudados().hasOnly([request.auth.uid])
+              && request.resource.data.organizadores == resource.data.organizadores.removeAll([request.auth.uid])));
+      allow delete: if comContaNaTurma() && resource.data.dono == request.auth.uid;
+
+      match /jogadores/{jogador} {
+        allow read, create, update: if organizador();
+        allow delete: if comContaNaTurma() && daTurma().dono == request.auth.uid;
+      }
+      match /historico/{pelada} {
+        allow read, create, update: if organizador();
+        allow delete: if comContaNaTurma() && daTurma().dono == request.auth.uid;
+      }
     }
 
     match /listas/{codigo} {
@@ -67,11 +121,17 @@ service cloud.firestore {
           && agendaDoCodigo().dono == request.resource.data.organizador
           && request.auth.uid in agendaDoCodigo().contas;
       }
+      // a lista do dia de uma turma compartilhada: qualquer organizador dela cuida da lista (seção 33)
+      function organizadorDaTurmaDoDia() {
+        return codigo.matches('^[A-Za-z0-9]+-[0-9]{8}$')
+          && exists(/databases/$(database)/documents/turmas/$(codigo.split('-')[0]))
+          && request.auth.uid in get(/databases/$(database)/documents/turmas/$(codigo.split('-')[0])).data.organizadores;
+      }
       allow get: if request.auth != null;
       allow list: if request.auth != null && resource.data.organizador == request.auth.uid;
       allow create: if request.auth != null && request.resource.data.keys().hasOnly(['organizador', 'data'])
         && (request.resource.data.organizador == request.auth.uid || listaDoDiaDaTurma());
-      allow update, delete: if request.auth != null && resource.data.organizador == request.auth.uid;
+      allow update, delete: if request.auth != null && (resource.data.organizador == request.auth.uid || organizadorDaTurmaDoDia());
 
       match /confirmados/{id} {
         function organizador() { return get(/databases/$(database)/documents/listas/$(codigo)).data.organizador; }
@@ -83,10 +143,10 @@ service cloud.firestore {
           && request.resource.data.nome is string && request.resource.data.nome.size() > 0 && request.resource.data.nome.size() <= 40
           && request.resource.data.comConta is bool && request.resource.data.em is number;
         // o organizador só marca que a pessoa já está na fila (ou a volta para os confirmados, se foi engano)
-        allow update: if request.auth != null && request.auth.uid == organizador()
+        allow update: if request.auth != null && (request.auth.uid == organizador() || organizadorDaTurmaDoDia())
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['naFila'])
           && request.resource.data.naFila is bool;
-        allow delete: if request.auth != null && (request.auth.uid == id || request.auth.uid == organizador());
+        allow delete: if request.auth != null && (request.auth.uid == id || request.auth.uid == organizador() || organizadorDaTurmaDoDia());
       }
     }
 
@@ -200,6 +260,12 @@ service cloud.firestore {
     match /peladas/{codigo} {
       function caminho() { return /databases/$(database)/documents/peladas/$(codigo); }
       function comConta() { return request.auth != null && request.auth.token.firebase.sign_in_provider != 'anonymous'; }
+      // um organizador da turma da pelada (seção 33) retoma o controle como o dono
+      function organizadorDaTurmaDaPelada() {
+        return comConta() && resource.data.get('turma', null) is string
+          && exists(/databases/$(database)/documents/turmas/$(resource.data.turma))
+          && request.auth.uid in get(/databases/$(database)/documents/turmas/$(resource.data.turma)).data.organizadores;
+      }
       function chaveConfere() {
         return get(/databases/$(database)/documents/peladas/$(codigo)/pedidos/$(request.auth.uid)).data.chave
           == get(/databases/$(database)/documents/peladas/$(codigo)/privado/chave).data.valor;
@@ -219,7 +285,7 @@ service cloud.firestore {
         // assumir o controle: só muda quem controla (a pelada fica igual); o dono ou quem tem a chave
         || (request.resource.data.controlador == request.auth.uid
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['controlador', 'nomeDoControlador'])
-            && (resource.data.dono == request.auth.uid || (comConta() && chaveConfere())))
+            && (resource.data.dono == request.auth.uid || (comConta() && chaveConfere()) || organizadorDaTurmaDaPelada()))
         // o dono passa o controle para alguém escolhido (PLANO.md, seção 28.3): só para quem está nas contas da pelada
         || (resource.data.dono == request.auth.uid
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['controlador', 'nomeDoControlador'])

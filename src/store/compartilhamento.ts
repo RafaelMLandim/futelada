@@ -8,6 +8,7 @@ import { obterNuvem } from '../nuvem'
 import type { PeladaCompartilhada, PeladaDaTurma } from '../nuvem/tipos'
 import type { AppState } from '../types/app'
 import { enderecoDoSite } from '../utils/nativo'
+import { maiusculas } from '../utils/formatar'
 import { carregar } from './armazenamento'
 import { useConta } from './conta'
 import { codigoDaPelada, linkDaPelada } from './linkDaPelada'
@@ -161,9 +162,13 @@ export function useCompartilhamento(pelada: Pelada) {
   const { turmas } = useTurmas()
   const confirmados = useConfirmadosComConta(codigo ? (app.estado.listaDaPelada ?? null) : null)
   const souDono = !!naNuvem && !!eu && naNuvem.dono === eu.uid && !naNuvem.encerrada
-  const nomeDaTurma = turmas?.find((item) => item.id === turma)?.nome ?? null
-  const pessoas = useMemo(() => (souDono && eu ? pessoasDaPelada(app.estado, jogadoresDaTurma, confirmados, eu.uid) : SEM_PESSOAS),
-    [souDono, eu, app.estado, jogadoresDaTurma, confirmados])
+  const daTurma = turmas?.find((item) => item.id === turma)
+  const nomeDaTurma = daTurma?.nome ?? null
+  // os outros organizadores da turma (seção 33)
+  const organizadores = useMemo(() => (daTurma?.organizadores ?? []).filter((outra) => outra !== eu?.uid)
+    .map((outra) => ({ conta: outra, nome: maiusculas(daTurma?.nomesDosOrganizadores?.[outra] ?? 'Organizador') })), [daTurma, eu])
+  const pessoas = useMemo(() => (souDono && eu ? pessoasDaPelada(app.estado, jogadoresDaTurma, confirmados, eu.uid, organizadores) : SEM_PESSOAS),
+    [souDono, eu, app.estado, jogadoresDaTurma, confirmados, organizadores])
   const contas = souDono ? pessoas.map((pessoa) => pessoa.conta).sort() : null
   const desejado = contas ? JSON.stringify([turma, nomeDaTurma, contas]) : null
   const gravado = naNuvem ? JSON.stringify([naNuvem.turma ?? null, naNuvem.nomeDaTurma ?? null, naNuvem.contas ?? []]) : null

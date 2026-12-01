@@ -338,7 +338,7 @@ export function Tabela({ pelada, data, cobranca }: { pelada: Pelada; data?: stri
                 <div className="mut" style={{ color: 'var(--navy)', fontWeight: 700 }}>⚽ {partidaQueVaiFechar}</div>
               )}
               {ajudando
-                ? <div className="mut" style={{ color: 'var(--verde)', fontWeight: 700 }}>✓ Os resultados vão para o histórico de {ajudando.nomeDoDono ?? 'quem criou a pelada'}.</div>
+                ? <div className="mut" style={{ color: 'var(--verde)', fontWeight: 700 }}>✓ Os resultados vão para o histórico {ajudando.nomeDaTurma ? `da ${ajudando.nomeDaTurma}` : `de ${ajudando.nomeDoDono ?? 'quem criou a pelada'}`}.</div>
                 : conta.logado
                 ? <div className="mut" style={{ color: 'var(--verde)', fontWeight: 700 }}>✓ Os resultados ficam guardados no seu histórico.</div>
                 : (

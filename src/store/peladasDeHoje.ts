@@ -23,7 +23,8 @@ export type PeladaDeHoje = {
   confirmados: number
   euConfirmado: boolean
   noControle: boolean // o dono passou o controle para esta conta
-  minha: boolean // a turma é desta conta (seção 28.6): o botão é "Começar"
+  minha: boolean // esta conta organiza a turma e ninguém começou ainda (seção 28.6): o botão é "Começar"
+  organizo: boolean // esta conta é organizadora da turma (seção 33): retoma o controle da pelada de outro organizador
   turma: string // o id da turma
 }
 
@@ -54,10 +55,12 @@ function useAgendas() {
     })
     return () => { vivo = false; parar() }
   }, [])
+  // as turmas que esta conta organiza (dona ou co-organizadora, seção 33): vêm das turmas, não da agenda
+  const organizo = new Set((turmas ?? []).map((turma) => turma.id))
   const minhas: AgendaDaTurma[] = !eu ? [] : (turmas ?? []).flatMap((turma) => (temHorario(turma)
-    ? [{ turma: turma.id, dono: eu, nomeDoDono: null, nomeDaTurma: turma.nome, dias: turma.dias, hora: turma.hora, contas: [] }] : []))
-  const dosOutros = agendas?.filter((agenda) => agenda.dono !== eu) ?? null
-  return { agendas: dosOutros && [...minhas, ...dosOutros], agora, eu }
+    ? [{ turma: turma.id, dono: turma.dono ?? eu, nomeDoDono: turma.dono && turma.dono !== eu ? (turma.nomesDosOrganizadores?.[turma.dono] ?? null) : null, nomeDaTurma: turma.nome, dias: turma.dias, hora: turma.hora, contas: [] }] : []))
+  const dosOutros = agendas?.filter((agenda) => agenda.dono !== eu && !organizo.has(agenda.turma)) ?? null
+  return { agendas: dosOutros && [...minhas, ...dosOutros], agora, eu, organizo }
 }
 
 /** Pelada que ainda vai acontecer (outro dia): só para saber, a presença abre no dia. */
@@ -68,19 +71,20 @@ export type ProximaPelada = { chave: string; nome: string; data: Date; quando: s
  * mais perto para a mais longe (null = carregando). Só a próxima: a semana inteira de quem joga em várias turmas ficava longa.
  */
 export function useProximasPeladas(): ProximaPelada[] | null {
-  const { agendas, agora, eu } = useAgendas()
+  const { agendas, agora, organizo } = useAgendas()
   const dia = agora.toDateString()
+  const organizadas = [...organizo].sort().join(',')
   return useMemo(() => agendas && agendas
     .flatMap((agenda) => proximasDatas(agenda, new Date(dia), 7).slice(0, 1).map((data) => ({
-      chave: `${agenda.turma}-${data.getTime()}`, nome: agenda.nomeDaTurma, data, quando: textoDaData(data, new Date(dia)), hora: agenda.hora, nomeDoDono: agenda.nomeDoDono, minha: agenda.dono === eu,
+      chave: `${agenda.turma}-${data.getTime()}`, nome: agenda.nomeDaTurma, data, quando: textoDaData(data, new Date(dia)), hora: agenda.hora, nomeDoDono: agenda.nomeDoDono, minha: organizadas.split(',').includes(agenda.turma),
     })))
-    .sort((a, b) => a.data.getTime() - b.data.getTime() || a.hora.localeCompare(b.hora)), [agendas, dia, eu])
+    .sort((a, b) => a.data.getTime() - b.data.getTime() || a.hora.localeCompare(b.hora)), [agendas, dia, organizadas])
 }
 
 /** As peladas de hoje desta conta (null = carregando). */
 export function usePeladasDeHoje(): PeladaDeHoje[] | null {
   const aoVivo = usePeladasDaTurma()
-  const { agendas, agora, eu } = useAgendas()
+  const { agendas, agora, eu, organizo } = useAgendas()
 
   // as agendas de hoje (a presença abre só no dia) e o código da lista do dia de cada uma
   const dia = agora.toDateString()
@@ -113,11 +117,14 @@ export function usePeladasDeHoje(): PeladaDeHoje[] | null {
     const pelada = peladas[codigo] ?? null
     if (pelada?.encerrada) return [] // acabou: sai da lista
     const confirmados = listas[codigo] ?? []
+    // outro organizador já começou (seção 33): esta conta acompanha e pode retomar, não começa outra
+    const organizoEsta = organizo.has(agenda.turma)
+    const deOutro = !!pelada && pelada.dono !== eu
     return [{
       codigo, nome: agenda.nomeDaTurma, horario: { dias: agenda.dias, hora: agenda.hora }, organizador: agenda.dono,
       nomeDoDono: pelada?.nomeDoDono ?? agenda.nomeDoDono, aoVivo: pelada, comecou: peladaComecou(pelada),
       confirmados: confirmados.length, euConfirmado: !!eu && confirmados.some((item) => item.id === eu),
-      noControle: !!eu && pelada?.controlador === eu && agenda.dono !== eu, minha: agenda.dono === eu, turma: agenda.turma,
+      noControle: !!eu && pelada?.controlador === eu && deOutro, minha: organizoEsta && !deOutro, organizo: organizoEsta, turma: agenda.turma,
     }]
   })
   // as peladas ao vivo de turmas sem dia e hora (ou de outro dia): como antes, só depois que o organizador começa
@@ -125,7 +132,7 @@ export function usePeladasDeHoje(): PeladaDeHoje[] | null {
   const soAoVivo: PeladaDeHoje[] = aoVivo.filter((pelada) => !jaTem.has(pelada.codigo)).map((pelada) => ({
     codigo: pelada.codigo, nome: pelada.nomeDaTurma ?? 'Pelada', horario: null, organizador: pelada.dono, nomeDoDono: pelada.nomeDoDono,
     aoVivo: pelada, comecou: peladaComecou(pelada), confirmados: 0, euConfirmado: false, noControle: !!eu && pelada.controlador === eu,
-    minha: false, turma: pelada.turma ?? '',
+    minha: false, organizo: !!pelada.turma && organizo.has(pelada.turma), turma: pelada.turma ?? '',
   }))
   // ao vivo primeiro, depois as listas abertas
   return [...daAgenda, ...soAoVivo].sort((a, b) => Number(b.comecou) - Number(a.comecou))
@@ -149,6 +156,8 @@ export function resumoDaPeladaDeHoje(pelada: PeladaDeHoje): { detalhe: string; a
   // a turma desta conta: quem organiza começa (os confirmados pelo app já estão na lista do dia)
   if (pelada.minha) return { detalhe: `Sua · Hoje · ${hora}${quantosConfirmados}`, acao: 'Começar' }
   if (pelada.noControle) return { detalhe: `Você está no controle${pelada.aoVivo ? ` · ${situacaoDoJogo(pelada.aoVivo)}` : ''}`, acao: 'Marcar' }
+  // outro organizador da turma começou (seção 33): esta conta acompanha e pode retomar o controle
+  if (pelada.organizo && pelada.aoVivo) return { detalhe: `${pelada.aoVivo.nomeDoControlador ?? pelada.nomeDoDono ?? 'Outro organizador'} marcando · ${situacaoDoJogo(pelada.aoVivo)}`, acao: 'Abrir' }
   if (pelada.comecou && pelada.aoVivo) return { detalhe: `● Ao vivo · ${situacaoDoJogo(pelada.aoVivo)}`, acao: 'Assistir' }
   // turma sem dia e hora: só aparece depois que o organizador começa (sem a contagem de confirmados)
   if (!pelada.horario && pelada.aoVivo) return { detalhe: situacaoDoJogo(pelada.aoVivo), acao: 'Abrir' }

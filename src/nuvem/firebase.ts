@@ -7,7 +7,7 @@ import {
   reauthenticateWithCredential, reauthenticateWithPopup, sendPasswordResetEmail, signInAnonymously, updateProfile, signInWithCredential, signInWithEmailAndPassword, signInWithRedirect, signOut, type User,
 } from 'firebase/auth'
 import {
-  addDoc, collection, connectFirestoreEmulator, deleteDoc, deleteField, doc, getDoc, getDocs, increment, initializeFirestore, memoryLocalCache, onSnapshot, orderBy, persistentLocalCache, query,
+  addDoc, arrayRemove, arrayUnion, collection, connectFirestoreEmulator, deleteDoc, deleteField, doc, getDoc, getDocs, increment, initializeFirestore, memoryLocalCache, onSnapshot, orderBy, persistentLocalCache, query,
   limit, persistentMultipleTabManager, persistentSingleTabManager, setDoc, updateDoc, where, writeBatch, type DocumentReference,
 } from 'firebase/firestore'
 import type { DadosNuvem, Operacao, PalpiteDoJogo, PalpiteDoTorneio, ParticipanteDoBolao, TorneioNoHistorico } from '../logic/torneio'
@@ -18,7 +18,8 @@ import { entrarComUmToque, prepararUmToque } from './umToque'
 import { CONTADORES_ZERADOS, PLANO_VAZIO, type Contadores, type DadosDoPlano, type Plano } from '../logic/plano'
 import type { PeladaDaCarta, TorneioDaCarta } from '../logic/carta'
 import type { JogadorDaTurma } from '../logic/turma'
-import type { BolaoDoUsuario, ParticipacaoNoTorneio, PedidoEsseSouEu, AvisoPagamento, CobrancaNuvem, ConfirmadoNaLista, Lancamento, ListaDaPelada, MesarioNoCampo, Nuvem, AgendaDaTurma, PeladaCompartilhada, PeladaDaTurma, PeladaNoHistorico, Perfil, TelaDoTelao, Turma } from './tipos'
+import type { PeladaGuardada } from '../logic/historico'
+import type { BolaoDoUsuario, ParticipacaoNoTorneio, PedidoEsseSouEu, AvisoPagamento, CobrancaNuvem, ConfirmadoNaLista, Lancamento, ListaDaPelada, MesarioNoCampo, Nuvem, AgendaDaTurma, PeladaCompartilhada, PeladaDaTurma, PeladaNoHistorico, Perfil, TelaDoTelao, Turma, ComecoDaPelada } from './tipos'
 import type { Caixinha } from '../logic/caixinha'
 
 export const configFirebase = {
@@ -147,7 +148,12 @@ export function criarNuvemFirebase(): Nuvem {
   const caixa = (dono: string) => collection(db, 'usuarios', dono, 'caixa')
   const caixinhas = (dono: string) => collection(db, 'usuarios', dono, 'caixinhas')
   const historico = (dono: string) => collection(db, 'usuarios', dono, 'peladas')
-  const turmas = (dono: string) => collection(db, 'usuarios', dono, 'turmas')
+  // turmas de antes dos vários organizadores (só na conta do dono): a migração copia para `turmas/{id}` (seção 33)
+  const turmasAntigas = (dono: string) => collection(db, 'usuarios', dono, 'turmas')
+  const jogadoresAntigos = (dono: string, turma: string) => collection(db, 'usuarios', dono, 'turmas', turma, 'jogadores')
+  // a turma compartilhada (PLANO.md, seção 33): os organizadores, os jogadores e o histórico dela
+  const turmaCompartilhada = (turma: string) => doc(db, 'turmas', turma)
+  const historicoDaTurma = (turma: string) => collection(db, 'turmas', turma, 'historico')
   const peladasDaCarta = (dono: string) => collection(db, 'cartas', dono, 'peladas')
   const torneiosDaCarta = (dono: string) => collection(db, 'cartas', dono, 'torneios')
   const listaDaPelada = (codigo: string) => doc(db, 'listas', codigo)
@@ -163,21 +169,101 @@ export function criarNuvemFirebase(): Nuvem {
   const sistemaDoTorneio = (torneio: string) => collection(db, 'torneios', torneio, 'sistema')
   const timesInscritos = (codigo: string) => collection(db, 'inscricoes', codigo, 'times')
   const jogadoresInscritos = (codigo: string, time: string) => collection(db, 'inscricoes', codigo, 'times', time, 'jogadores')
-  const jogadoresDaTurma = (dono: string, turma: string) => collection(db, 'usuarios', dono, 'turmas', turma, 'jogadores')
+  const jogadoresDaTurma = (turma: string) => collection(db, 'turmas', turma, 'jogadores')
   // agenda da turma (seção 28.4): o dia, a hora e as contas da turma, que quem é da turma lê
   const agenda = (turma: string) => doc(db, 'agendas', turma)
-  /** Regrava a agenda da turma (só se ela tem dia e hora): as contas são as dos jogadores da turma ligados a uma conta. */
-  async function atualizarAgenda(dono: string, turma: string, horario?: { nome?: string; dias: number[]; hora: string }) {
-    const dados = (await getDoc(doc(turmas(dono), turma)).catch(() => null))?.data() as Omit<Turma, 'id'> | undefined
+  /**
+   * Regrava a agenda da turma (só se ela tem dia e hora): as contas são as dos jogadores da turma ligados a uma conta.
+   * Qualquer organizador regrava; o dono da agenda é sempre o dono da turma.
+   */
+  async function atualizarAgenda(turma: string, horario?: { nome?: string; dias: number[]; hora: string }) {
+    const dados = (await getDoc(turmaCompartilhada(turma)).catch(() => null))?.data() as Omit<Turma, 'id'> | undefined
     const dias = horario?.dias ?? dados?.dias
     const hora = horario?.hora ?? dados?.hora
-    if (!dados || !dias?.length || !hora) return
-    const jogadores = (await getDocs(jogadoresDaTurma(dono, turma))).docs.map((d) => d.data() as JogadorDaTurma)
+    if (!dados?.dono || !dias?.length || !hora) return
+    const dono = dados.dono
+    const jogadores = (await getDocs(jogadoresDaTurma(turma))).docs.map((d) => d.data() as JogadorDaTurma)
     const contas = [...new Set(jogadores.flatMap((jogador) => (jogador.conta && !jogador.arquivado && jogador.conta !== dono ? [jogador.conta] : [])))].sort().slice(0, 300)
-    const nomeDoDono = auth.currentUser ? perfil(auth.currentUser).nome : null
+    const nomeDoDono = dados.nomesDosOrganizadores?.[dono] ?? null
     const nova: Omit<AgendaDaTurma, 'turma'> = { dono, nomeDoDono, nomeDaTurma: horario?.nome ?? dados.nome, dias, hora, contas }
     await setDoc(agenda(turma), puro(nova))
   }
+
+  // ---- turmas compartilhadas (PLANO.md, seção 33) ----
+  /** As turmas que esta conta organiza (o histórico guarda nelas; as outras peladas vão para a conta). */
+  let turmasQueOrganizo = new Set<string>()
+  /** A migração de cada conta, uma vez por vez que o app abre. */
+  const migracoes = new Map<string, Promise<void>>()
+  /**
+   * Copia as turmas antigas da conta (jogadores e histórico) para a turma compartilhada, com o mesmo id (as cartas, o
+   * caixa e os links apontam para ele). Não apaga nada do lugar antigo. Roda de novo sem duplicar: depois da
+   * migração, só copia as peladas que uma versão antiga do app ainda guardou no lugar antigo.
+   */
+  function migrarTurmas(dono: string) {
+    const emAndamento = migracoes.get(dono)
+    if (emAndamento) return emAndamento
+    const migracao = (async () => {
+      const antigas = (await getDocs(turmasAntigas(dono))).docs
+      if (!antigas.length) return
+      const nome = auth.currentUser ? perfil(auth.currentUser).nome : null
+      for (const antiga of antigas) {
+        const dados = antiga.data() as Omit<Turma, 'id'> & { migradaEm?: number }
+        const escritas: [DocumentReference, object][] = []
+        if (!dados.migradaEm) {
+          // primeiro a turma (as regras dos jogadores e do histórico conferem os organizadores dela)
+          const jaExiste = (await getDoc(turmaCompartilhada(antiga.id)).catch(() => null))?.exists()
+          if (!jaExiste) {
+            await setDoc(turmaCompartilhada(antiga.id), puro({
+              nome: dados.nome, criadaEm: dados.criadaEm ?? Date.now(), ...(dados.dias && { dias: dados.dias }), ...(dados.hora && { hora: dados.hora }),
+              dono, organizadores: [dono], nomesDosOrganizadores: { [dono]: nome },
+            }))
+          }
+          for (const jogador of (await getDocs(jogadoresAntigos(dono, antiga.id))).docs) escritas.push([doc(jogadoresDaTurma(antiga.id), jogador.id), jogador.data()])
+          for (const pelada of (await getDocs(query(historico(dono), where('turma', '==', antiga.id)))).docs) escritas.push([doc(historicoDaTurma(antiga.id), pelada.id), pelada.data()])
+        } else {
+          // uma versão antiga do app guardou pelada no lugar antigo depois da migração: copia (o mesmo id não duplica)
+          const depois = await getDocs(query(historico(dono), where('data', '>', dados.migradaEm - 3600_000)))
+          for (const pelada of depois.docs) if ((pelada.data() as PeladaNoHistorico).turma === antiga.id) escritas.push([doc(historicoDaTurma(antiga.id), pelada.id), pelada.data()])
+        }
+        for (let i = 0; i < escritas.length; i += 400) {
+          const lote = writeBatch(db)
+          for (const [ref, valor] of escritas.slice(i, i + 400)) lote.set(ref, valor)
+          await lote.commit()
+        }
+        if (!dados.migradaEm) await updateDoc(antiga.ref, { migradaEm: Date.now() })
+      }
+    })()
+    // deu errado (sem internet): tenta de novo na próxima vez
+    migracao.catch((erro) => { console.error('Não deu para migrar as turmas', erro); migracoes.delete(dono) })
+    migracoes.set(dono, migracao)
+    return migracao
+  }
+  /** Acompanha as turmas que a conta organiza (vazio sem login ou anônimo). */
+  function ouvirTurmasQueOrganizo(aoMudar: (turmas: Turma[] | null) => void) {
+    let parar = () => {}
+    let dono: string | null | undefined
+    const pararAuth = onIdTokenChanged(auth, (u) => {
+      const agora = u && !u.isAnonymous ? u.uid : null
+      if (agora === dono) return
+      dono = agora
+      parar()
+      parar = () => {}
+      if (!agora) { aoMudar([]); return }
+      let vivo = true
+      parar = () => { vivo = false }
+      // primeiro a migração (sem ela, quem tinha turma via a lista vazia); sem internet, ouve assim mesmo
+      void migrarTurmas(agora).catch(() => null).finally(() => {
+        if (!vivo) return
+        parar = onSnapshot(query(collection(db, 'turmas'), where('organizadores', 'array-contains', agora)), (s) => {
+          const lista = s.docs.map((d) => ({ ...(d.data() as Omit<Turma, 'id'>), id: d.id })).sort((a, b) => a.criadaEm - b.criadaEm)
+          turmasQueOrganizo = new Set(lista.map((turma) => turma.id))
+          aoMudar(lista)
+        }, () => aoMudar(null))
+      })
+    })
+    return () => { pararAuth(); parar() }
+  }
+
   /** Acompanha uma coleção do perfil de quem está logado (refaz ao entrar/sair; vazio sem login). */
   function ouvirDoPerfil<T>(colecao: (dono: string) => ReturnType<typeof collection>, aoMudar: (itens: T[]) => void, aoErro?: (e: Error) => void) {
     let parar = () => {}
@@ -804,67 +890,109 @@ export function criarNuvemFirebase(): Nuvem {
       const { id, ...dados } = caixinha
       await setDoc(doc(caixinhas(dono), id), puro(dados))
     },
+    // o histórico (seção 33): o das turmas que a conta organiza e o da própria conta (peladas sem turma e as de antes
+    // da migração; a mesma pelada nos dois lugares aparece uma vez só)
     ouvirHistorico(aoMudar, aoErro) {
-      return ouvirDoPerfil<PeladaNoHistorico>(historico, aoMudar, aoErro)
+      let daConta: PeladaNoHistorico[] | null = null
+      const dasTurmas = new Map<string, PeladaNoHistorico[]>()
+      const paradas = new Map<string, () => void>()
+      const avisar = () => {
+        if (!daConta) return
+        const todas = [...dasTurmas.values()].flat()
+        const vistas = new Set(todas.map((pelada) => pelada.id))
+        aoMudar([...todas, ...daConta.filter((pelada) => !vistas.has(pelada.id))].sort((a, b) => b.data - a.data))
+      }
+      const pararConta = ouvirDoPerfil<PeladaNoHistorico>(historico, (peladas) => { daConta = peladas; avisar() }, aoErro)
+      const pararTurmas = ouvirTurmasQueOrganizo((turmas) => {
+        const ids = new Set((turmas ?? []).map((turma) => turma.id))
+        for (const [id, parar] of paradas) if (!ids.has(id)) { parar(); paradas.delete(id); dasTurmas.delete(id) }
+        for (const id of ids) {
+          if (paradas.has(id)) continue
+          paradas.set(id, onSnapshot(historicoDaTurma(id), (s) => {
+            dasTurmas.set(id, s.docs.map((d) => ({ ...(d.data() as PeladaGuardada), id: d.id })))
+            avisar()
+          }, () => null))
+        }
+        avisar()
+      })
+      return () => { pararConta(); pararTurmas(); paradas.forEach((parar) => parar()) }
     },
     async guardarPelada(pelada) {
       const dono = await uid()
-      void addDoc(historico(dono), puro(pelada)) // sem internet, sobe quando a conexão voltar
+      // a pelada de uma turma que esta conta organiza vai para o histórico da turma (todos os organizadores veem)
+      const destino = pelada.turma && turmasQueOrganizo.has(pelada.turma) ? historicoDaTurma(pelada.turma) : historico(dono)
+      void addDoc(destino, puro(pelada)) // sem internet, sobe quando a conexão voltar
     },
 
-    // ---- turmas ----
+    // ---- turmas (compartilhadas entre os organizadores; PLANO.md, seção 33) ----
     ouvirTurmas(aoMudar) {
-      let parar = () => {}
-      let dono: string | null | undefined
-      const pararAuth = onIdTokenChanged(auth, (u) => {
-        const agora = u && !u.isAnonymous ? u.uid : null
-        if (agora === dono) return
-        dono = agora
-        parar()
-        parar = () => {}
-        if (!agora) { aoMudar([]); return }
-        parar = onSnapshot(query(turmas(agora), orderBy('criadaEm')),
-          (s) => aoMudar(s.docs.map((d) => ({ ...(d.data() as Omit<Turma, 'id'>), id: d.id }))))
-      })
-      return () => { pararAuth(); parar() }
+      // erro ao ouvir (sem permissão, sem internet): não mostra lista vazia (ela levaria a criar "Minha pelada" de novo)
+      return ouvirTurmasQueOrganizo((turmas) => { if (turmas) aoMudar(turmas) })
     },
     async criarTurma(nome) {
       const dono = await uid()
-      const ref = doc(turmas(dono))
-      void setDoc(ref, { nome, criadaEm: Date.now() }) // sem internet, sobe quando voltar
+      const ref = doc(collection(db, 'turmas'))
+      const nomeDoDono = auth.currentUser ? perfil(auth.currentUser).nome : null
+      turmasQueOrganizo.add(ref.id)
+      void setDoc(ref, puro({ nome, criadaEm: Date.now(), dono, organizadores: [dono], nomesDosOrganizadores: { [dono]: nomeDoDono } })) // sem internet, sobe quando voltar
       return ref.id
     },
     ouvirJogadoresDaTurma(turma, aoMudar) {
-      let parar = () => {}
-      let vivo = true
-      void uid().then((dono) => {
-        if (!vivo) return
-        parar = onSnapshot(jogadoresDaTurma(dono, turma),
-          (s) => aoMudar(s.docs.map((d) => ({ ...(d.data() as Omit<JogadorDaTurma, 'id'>), id: d.id }))))
-      })
-      return () => { vivo = false; parar() }
+      return onSnapshot(jogadoresDaTurma(turma),
+        (s) => aoMudar(s.docs.map((d) => ({ ...(d.data() as Omit<JogadorDaTurma, 'id'>), id: d.id }))), () => aoMudar([]))
     },
     async registrarPeladaNaTurma(turma, jogadores, data) {
-      const dono = await uid()
+      await logado
       const lote = writeBatch(db)
       for (const j of jogadores) {
-        lote.set(doc(jogadoresDaTurma(dono, turma), j.id), { nome: j.nome, peladas: increment(1), ultimaPelada: data, ...(j.conta && { conta: j.conta }) }, { merge: true })
+        lote.set(doc(jogadoresDaTurma(turma), j.id), { nome: j.nome, peladas: increment(1), ultimaPelada: data, ...(j.conta && { conta: j.conta }) }, { merge: true })
       }
-      void lote.commit().then(() => atualizarAgenda(dono, turma)).catch((e) => console.error('Não deu para atualizar a turma', e))
+      void lote.commit().then(() => atualizarAgenda(turma)).catch((e) => console.error('Não deu para atualizar a turma', e))
     },
     async importarTurma(turma, jogadores, peladas) {
       const dono = await uid()
       const lote = writeBatch(db)
-      for (const { id, ...j } of jogadores) lote.set(doc(jogadoresDaTurma(dono, turma), id), puro(j))
-      for (const p of peladas) lote.set(doc(historico(dono), p), { turma }, { merge: true })
+      for (const { id, ...j } of jogadores) lote.set(doc(jogadoresDaTurma(turma), id), puro(j))
+      // as peladas antigas passam para o histórico da turma (o mesmo id: na lista, aparecem uma vez só)
+      for (const p of peladas) {
+        const antiga = (await getDoc(doc(historico(dono), p)).catch(() => null))?.data()
+        if (antiga) lote.set(doc(historicoDaTurma(turma), p), { ...antiga, turma })
+      }
       await lote.commit()
-      void atualizarAgenda(dono, turma).catch(() => null)
+      void atualizarAgenda(turma).catch(() => null)
     },
     async editarTurma(turma, dados, nomeDoDono) {
-      const dono = await uid()
-      await setDoc(doc(turmas(dono), turma), puro(dados), { merge: true })
-      await atualizarAgenda(dono, turma, dados)
-      if (nomeDoDono) await updateDoc(agenda(turma), { nomeDoDono }).catch(() => null)
+      const eu = await uid()
+      const atual = (await getDoc(turmaCompartilhada(turma)).catch(() => null))?.data() as Omit<Turma, 'id'> | undefined
+      // o nome de quem edita fica atualizado na lista de organizadores
+      await setDoc(turmaCompartilhada(turma), puro({ ...dados, ...(nomeDoDono && atual?.organizadores?.includes(eu) && { nomesDosOrganizadores: { [eu]: nomeDoDono } }) }), { merge: true })
+      await atualizarAgenda(turma, dados)
+    },
+    async convidarOrganizador(turma, conta, nome) {
+      await logado
+      await updateDoc(turmaCompartilhada(turma), { organizadores: arrayUnion(conta), [`nomesDosOrganizadores.${conta}`]: nome })
+    },
+    async tirarOrganizador(turma, conta) {
+      await logado
+      await updateDoc(turmaCompartilhada(turma), { organizadores: arrayRemove(conta), [`nomesDosOrganizadores.${conta}`]: deleteField() })
+      if (conta === auth.currentUser?.uid) turmasQueOrganizo.delete(turma)
+    },
+    async passarOrganizacao(turma, conta) {
+      await logado
+      await updateDoc(turmaCompartilhada(turma), { dono: conta })
+      // a agenda que a turma vê passa a ser do novo dono (a regra confere com a turma)
+      await atualizarAgenda(turma).catch(() => null)
+    },
+    async comecarPeladaDaTurma(turma, aparelho) {
+      await logado
+      try {
+        const comecar = await funcaoDoServidor<{ turma: string | null; aparelho: string }, ComecoDaPelada>('comecarPeladaDaTurma')
+        return (await comecar({ turma, aparelho })).data
+      } catch (erro) {
+        // sem internet (ou o servidor fora): não trava a pelada, como no resto do plano
+        console.error('Não deu para conferir as peladas grátis', erro)
+        return { ok: true }
+      }
     },
     ouvirAgendas(aoMudar, aoErro) {
       let parar = () => {}
@@ -958,13 +1086,19 @@ export function criarNuvemFirebase(): Nuvem {
 
     async removerTurma(turma, peladas) {
       const dono = await uid()
+      const refs = async (colecao: ReturnType<typeof collection>) => (await getDocs(colecao).catch(() => null))?.docs.map((d) => d.ref as DocumentReference) ?? []
+      // a antiga (se ainda existe na conta) também sai: senão a migração não traz de volta, mas fica lixo
+      const antiga = (await getDoc(doc(turmasAntigas(dono), turma)).catch(() => null))?.exists()
       await apagarTudo([
-        ...(await getDocs(jogadoresDaTurma(dono, turma))).docs.map((d) => d.ref),
+        ...await refs(jogadoresDaTurma(turma)),
+        ...await refs(historicoDaTurma(turma)),
         ...peladas.map((p) => doc(historico(dono), p)),
-        doc(turmas(dono), turma),
+        ...(antiga ? [...await refs(jogadoresAntigos(dono, turma)), doc(turmasAntigas(dono), turma)] : []),
         // a agenda só existe se a turma tinha dia e hora (apagar o que não existe a regra não deixa)
         ...((await getDoc(agenda(turma)).catch(() => null))?.exists() ? [agenda(turma)] : []),
+        turmaCompartilhada(turma),
       ])
+      turmasQueOrganizo.delete(turma)
     },
 
     async excluirConta(senha) {
@@ -989,9 +1123,20 @@ export function criarNuvemFirebase(): Nuvem {
       const dono = u.uid
       const docs = async (q: Parameters<typeof getDocs>[0]) => (await getDocs(q)).docs.map((d) => d.ref as DocumentReference)
       const refs: DocumentReference[] = [...await docs(caixa(dono)), ...await docs(caixinhas(dono)), ...await docs(historico(dono)), ...await docs(participacoes(dono)), ...await docs(torneiosEncerrados(dono)), doc(db, 'perfis', dono)]
-      for (const t of await docs(turmas(dono))) {
-        refs.push(...await docs(jogadoresDaTurma(dono, t.id)), t)
-        if ((await getDoc(agenda(t.id)).catch(() => null))?.exists()) refs.push(agenda(t.id))
+      for (const t of await docs(turmasAntigas(dono))) refs.push(...await docs(jogadoresAntigos(dono, t.id)), t)
+      // as turmas compartilhadas (seção 33): com outros organizadores, a turma fica com eles (passa a organização
+      // antes de sair); sozinho, ela sai inteira
+      for (const turma of (await getDocs(query(collection(db, 'turmas'), where('organizadores', 'array-contains', dono)))).docs) {
+        const dados = turma.data() as Omit<Turma, 'id'>
+        const outros = (dados.organizadores ?? []).filter((conta) => conta !== dono)
+        if (outros.length) {
+          if (dados.dono === dono) { await updateDoc(turma.ref, { dono: outros[0] }); await atualizarAgenda(turma.id).catch(() => null) }
+          await updateDoc(turma.ref, { organizadores: arrayRemove(dono), [`nomesDosOrganizadores.${dono}`]: deleteField() })
+          continue
+        }
+        refs.push(...await docs(jogadoresDaTurma(turma.id)), ...await docs(historicoDaTurma(turma.id)))
+        if ((await getDoc(agenda(turma.id)).catch(() => null))?.exists()) refs.push(agenda(turma.id))
+        refs.push(turma.ref as DocumentReference)
       }
       // bolão: os palpites dele nos torneios dos outros (os jogos vêm da base do torneio)
       const jogosDoTorneio = async (torneio: string) => {

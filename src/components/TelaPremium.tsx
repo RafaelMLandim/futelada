@@ -10,7 +10,7 @@ import { Icone } from './Icone'
 // páginas de venda. A compra passa pela loja (Play Store); com a cobrança desligada (lançamento), está tudo liberado.
 
 /** Por que a tela abriu: acabaram as peladas grátis, o torneio grátis já foi, passou de 8 times, ou só para ver. */
-export type MotivoPremium = 'peladas' | 'torneio' | 'times' | 'ver'
+export type MotivoPremium = 'peladas' | 'peladasDaTurma' | 'torneio' | 'times' | 'ver'
 
 const VANTAGENS_DO_PRO = [
   'Peladas ilimitadas, com tudo',
@@ -52,6 +52,8 @@ export function TelaPremium({ motivo, onFechar, jogadores }: { motivo: MotivoPre
   const preco = (opcao: Opcao) => precos[PRODUTO_DA_OPCAO[opcao]]?.preco ?? PRECO_FIXO[opcao]
   const chamada = {
     peladas: `Suas ${PELADAS_GRATIS} peladas grátis acabaram. Nada se perde: o histórico continua aqui.`,
+    // contador duplo (seção 33): a turma também conta, para trocar de organizador não dar peladas novas
+    peladasDaTurma: `Esta turma já usou as ${PELADAS_GRATIS} peladas grátis. Com o Premium de qualquer organizador, a turma toda fica liberada.`,
     torneio: 'O torneio grátis você já usou. Compre um Torneio avulso ou assine o Ultimate, com torneios ilimitados.',
     times: `O torneio grátis vai até ${TIMES_DO_TORNEIO_GRATIS} times. Para mais times, compre um Torneio avulso ou assine o Ultimate.`,
     ver: 'Só quem organiza paga. Mesários e jogadores usam de graça.',

@@ -224,6 +224,20 @@ export function criarNuvemDeTeste(servidor: string): Nuvem {
       const d = local.ler()
       local.salvar({ ...d, turmas: d.turmas.map((t) => (t.id === turma ? { ...t, ...dados } : t)) })
     },
+    // vários organizadores (seção 33): a nuvem de teste não tem contas, então guarda só a lista (para testar a tela)
+    async convidarOrganizador(turma, conta, nome) {
+      const d = local.ler()
+      local.salvar({ ...d, turmas: d.turmas.map((t) => (t.id === turma ? { ...t, organizadores: [...new Set([...(t.organizadores ?? []), conta])], nomesDosOrganizadores: { ...t.nomesDosOrganizadores, [conta]: nome } } : t)) })
+    },
+    async tirarOrganizador(turma, conta) {
+      const d = local.ler()
+      local.salvar({ ...d, turmas: d.turmas.map((t) => (t.id === turma ? { ...t, organizadores: (t.organizadores ?? []).filter((item) => item !== conta) } : t)) })
+    },
+    async passarOrganizacao(turma, conta) {
+      const d = local.ler()
+      local.salvar({ ...d, turmas: d.turmas.map((t) => (t.id === turma ? { ...t, dono: conta } : t)) })
+    },
+    async comecarPeladaDaTurma() { return { ok: true } },
     ouvirAgendas(aoMudar) { aoMudar([]); return () => {} },
     async abrirListaDoDia() {},
     async passarControleDaPelada() { return false },

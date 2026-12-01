@@ -9,6 +9,7 @@ import { useConta, useHistorico } from '../store/conta'
 import { useConfirmar } from '../utils/confirmacao'
 import { useTurmas } from '../store/turmas'
 import { maiusculas, normalizarNome } from '../utils/formatar'
+import { OrganizadoresDaTurma } from './OrganizadoresDaTurma'
 
 /** Os dias da semana (pode mais de um: a mesma turma joga segunda e quinta) e a hora da pelada. */
 export function EscolherHorario({ horario, aoMudar }: { horario: Horario; aoMudar: (horario: Horario) => void }) {
@@ -80,10 +81,12 @@ export function EditarTurma({ turma, aoFechar }: { turma: Turma; aoFechar: () =>
           <div style={{ fontWeight: 600 }}>Quando é a pelada?</div>
           <EscolherHorario horario={horario} aoMudar={(novo) => { setHorario(novo); setAviso(null) }} />
           <div className="mut" style={{ fontSize: 13 }}>Nada no histórico se perde se você alterar esses dados.</div>
+          <OrganizadoresDaTurma turma={turmas?.find((atual) => atual.id === turma.id) ?? turma} aoSair={aoFechar} />
           {aviso && <div role="status" style={{ color: 'var(--vermelho)', fontWeight: 600 }}>{aviso}</div>}
           <button className="btn" type="submit" disabled={!nome.trim() || !temHorario(horario) || salvando}>{salvando ? 'Salvando…' : 'Salvar'}</button>
           <button className="btn w sm" type="button" onClick={aoFechar}>Cancelar</button>
-          <button className="lnk" type="button" style={{ justifySelf: 'center', color: 'var(--vermelho)' }} onClick={removerTurma}>Remover esta turma</button>
+          {/* remover: só o dono (seção 33); o co-organizador sai da organização na lista acima */}
+          {(!turma.dono || turma.dono === conta.perfil?.uid) && <button className="lnk" type="button" style={{ justifySelf: 'center', color: 'var(--vermelho)' }} onClick={removerTurma}>Remover esta turma</button>}
         </div>
       </form>
     </div>

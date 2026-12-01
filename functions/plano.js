@@ -52,3 +52,19 @@ export function aplicarEvento(guardado, evento, agora) {
     assinatura: (p.renova && valendo(p.assinaturaAte)) || (p.ultimateRenova && valendo(p.ultimateAte)),
   }
 }
+
+/** As peladas grátis (PLANO.md, seção 14.1): por turma e por conta (o maior entre a conta e o celular). */
+export const PELADAS_GRATIS = 10
+
+/**
+ * Começar uma pelada (contador duplo, seção 33): com a cobrança desligada ou com o Premium de algum organizador da
+ * turma, está liberada e não conta. Senão, só é grátis se a turma e a conta ainda não usaram as 10.
+ * `premiumAte`: o vencimento do Premium de cada organizador (null = sem). `daTurma`: null = pelada sem turma.
+ */
+export function decidirComeco({ cobrancaAtiva, premiumAte, agora, daTurma, daConta }) {
+  if (!cobrancaAtiva) return { ok: true, contar: false }
+  if (premiumAte.some((ate) => ate != null && ate > agora)) return { ok: true, contar: false }
+  if (daTurma != null && daTurma >= PELADAS_GRATIS) return { ok: false, motivo: 'turma' }
+  if (daConta >= PELADAS_GRATIS) return { ok: false, motivo: 'conta' }
+  return { ok: true, contar: true }
+}

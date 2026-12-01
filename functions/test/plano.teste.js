@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { aplicarEvento, DIA, DOZE_MESES } from '../plano.js'
+import { aplicarEvento, decidirComeco, DIA, DOZE_MESES, PELADAS_GRATIS } from '../plano.js'
 
 const agora = Date.UTC(2026, 9, 9)
 const ev = (type, product_id, extra = {}) => ({ id: 'e', type, product_id, ...extra })
@@ -78,4 +78,24 @@ test('App Store: "pelada_premium.mensal" e "ultimate.mensal" valem como os da Pl
   assert.equal(p.assinatura, true)
   p = aplicarEvento(undefined, ev('INITIAL_PURCHASE', 'ultimate.mensal', { expiration_at_ms: ate }), agora)
   assert.equal(p.ultimateAte, ate)
+})
+
+test('começar a pelada (contador duplo): cobrança desligada ou Premium de um organizador liberam sem contar', () => {
+  const base = { cobrancaAtiva: true, premiumAte: [null], agora, daTurma: 3, daConta: 3 }
+  assert.deepEqual(decidirComeco({ ...base, cobrancaAtiva: false, daTurma: 99, daConta: 99 }), { ok: true, contar: false })
+  // o irmão (co-organizador) paga: a turma toda está liberada, mesmo com as grátis usadas
+  assert.deepEqual(decidirComeco({ ...base, premiumAte: [null, agora + DIA], daTurma: 99, daConta: 99 }), { ok: true, contar: false })
+  // Premium vencido não vale
+  assert.deepEqual(decidirComeco({ ...base, premiumAte: [agora - 1] }), { ok: true, contar: true })
+})
+
+test('começar a pelada (contador duplo): trocar de organizador ou criar turma nova não dão peladas grátis', () => {
+  const base = { cobrancaAtiva: true, premiumAte: [null], agora }
+  // a turma já usou as 10: outro organizador, com as dele sobrando, não consegue
+  assert.deepEqual(decidirComeco({ ...base, daTurma: PELADAS_GRATIS, daConta: 0 }), { ok: false, motivo: 'turma' })
+  // turma nova (zerada), mas a conta já usou as 10
+  assert.deepEqual(decidirComeco({ ...base, daTurma: 0, daConta: PELADAS_GRATIS }), { ok: false, motivo: 'conta' })
+  // pelada sem turma: só a conta
+  assert.deepEqual(decidirComeco({ ...base, daTurma: null, daConta: PELADAS_GRATIS - 1 }), { ok: true, contar: true })
+  assert.deepEqual(decidirComeco({ ...base, daTurma: PELADAS_GRATIS - 1, daConta: PELADAS_GRATIS - 1 }), { ok: true, contar: true })
 })

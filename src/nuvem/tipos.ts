@@ -70,7 +70,16 @@ export type Perfil = { uid: string; nome: string | null; email: string | null; f
 /** Lançamento do caixa da pelada (fica no perfil de quem fez login). */
 export type Lancamento = { id: string; tipo: 'entrada' | 'saida'; valor: number; descricao: string; data: number; turma?: string | null; caixinha?: string; jogador?: string }
 /** Turma ("Pelada de terça"): os jogadores de sempre de uma pelada. `dias` e `hora`: quando ela acontece (seção 28.4). */
-export type Turma = { id: string; nome: string; criadaEm: number; dias?: number[]; hora?: string }
+export type Turma = {
+  id: string; nome: string; criadaEm: number; dias?: number[]; hora?: string
+  // vários organizadores (PLANO.md, seção 33): a turma é compartilhada (`turmas/{id}`); o dono passa a organização e
+  // convida/tira organizadores; qualquer organizador começa a pelada. Turma antiga, ainda só na conta: sem esses campos.
+  dono?: string
+  organizadores?: string[]
+  nomesDosOrganizadores?: Record<string, string | null>
+}
+/** Começar uma pelada da turma (contador duplo, seção 33): liberada, ou por que não (a turma ou a conta já usou as grátis). */
+export type ComecoDaPelada = { ok: true } | { ok: false; motivo: 'turma' | 'conta' }
 /**
  * Agenda da turma (PLANO.md, seção 28.4): o que quem é da turma vê sem ser o dono (o dia, a hora e quem é da turma).
  * O dono grava; quem está em `contas` lê. `turma` = o id da turma (o id do documento).
@@ -285,6 +294,15 @@ export interface Nuvem {
   registrarPeladaNaTurma(turma: string, jogadores: { id: string; nome: string; conta?: string }[], data: number): Promise<void>
   /** Primeira vez: cria a turma com os jogadores das peladas antigas e liga essas peladas a ela. */
   importarTurma(turma: string, jogadores: JogadorDaTurma[], peladas: string[]): Promise<void>
+  // ---- vários organizadores (PLANO.md, seção 33) ----
+  /** O dono põe uma conta (um jogador da turma com conta) como organizadora. */
+  convidarOrganizador(turma: string, conta: string, nome: string | null): Promise<void>
+  /** O dono tira um organizador, ou o próprio organizador sai. */
+  tirarOrganizador(turma: string, conta: string): Promise<void>
+  /** O dono passa a organização (a turma passa a ser de outro organizador; ele continua organizador). */
+  passarOrganizacao(turma: string, conta: string): Promise<void>
+  /** Antes de começar a pelada: o servidor confere o grátis da turma e da conta (e o Premium dos organizadores) e conta. */
+  comecarPeladaDaTurma(turma: string | null, aparelho: string): Promise<ComecoDaPelada>
   // ---- plano pago (PLANO.md, seção 14) ----
   /** Plano (só o servidor grava), o que a conta e este celular já usaram e se a cobrança está ligada. */
   ouvirPlano(aparelho: string, aoMudar: (dados: DadosDoPlano) => void): () => void

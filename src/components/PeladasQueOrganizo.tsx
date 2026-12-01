@@ -10,6 +10,7 @@ import type { Turma } from '../nuvem/tipos'
 import { useConta, useHistorico } from '../store/conta'
 import { useTurmas } from '../store/turmas'
 import { maiusculas, normalizarNome } from '../utils/formatar'
+import { primeiroNome } from '../store/carta'
 import { EditarTurma, EscolherHorario } from './EditarTurma'
 import { Icone } from './Icone'
 
@@ -19,6 +20,7 @@ const qtd = (numero: number, um: string, varios: string) => `${numero} ${numero 
 export function PeladasQueOrganizo({ aoComecar }: { aoComecar: (turma: string, criadaAgora: boolean) => void }) {
   const { turmas } = useTurmas()
   const { peladas } = useHistorico()
+  const conta = useConta()
   const [criando, setCriando] = useState(false)
   const [editando, setEditando] = useState<Turma | null>(null)
   const [opcoes, setOpcoes] = useState<Turma | null>(null)
@@ -40,6 +42,12 @@ export function PeladasQueOrganizo({ aoComecar }: { aoComecar: (turma: string, c
       </section>
     )
   }
+  const eu = conta.perfil?.uid ?? null
+  // vários organizadores (seção 33): "com Rafael" (os outros, pelo primeiro nome)
+  const comQuem = (turma: Turma) => {
+    const outros = (turma.organizadores ?? []).filter((outra) => outra !== eu).map((outra) => primeiroNome(turma.nomesDosOrganizadores?.[outra]) || 'outro')
+    return outros.length ? ` · com ${outros.length > 2 ? `${outros.slice(0, 2).join(', ')} e mais ${outros.length - 2}` : outros.join(' e ')}` : ''
+  }
   const peladasPorTurma = new Map(resumoDasTurmas(turmas, peladas ?? [], hoje).map((turma) => [turma.id, turma.peladas]))
 
   return (
@@ -50,7 +58,7 @@ export function PeladasQueOrganizo({ aoComecar }: { aoComecar: (turma: string, c
           <span style={{ flex: 1, minWidth: 0 }}>
             <span className="num" style={{ display: 'block', fontSize: 18, lineHeight: 1.1, textTransform: 'uppercase', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{turma.nome}</span>
             <span className="mut" style={{ display: 'block', fontSize: 13 }}>
-              {temHorario(turma) ? textoDoHorario(turma) : 'Sem dia e hora'} · {(peladasPorTurma.get(turma.id) ?? 0) ? qtd(peladasPorTurma.get(turma.id) ?? 0, 'pelada', 'peladas') : 'nenhuma pelada ainda'}
+              {temHorario(turma) ? textoDoHorario(turma) : 'Sem dia e hora'}{comQuem(turma)} · {(peladasPorTurma.get(turma.id) ?? 0) ? qtd(peladasPorTurma.get(turma.id) ?? 0, 'pelada', 'peladas') : 'nenhuma pelada ainda'}
             </span>
           </span>
           <button className="ib g" aria-label={`Opções de ${turma.nome}`} onClick={() => setOpcoes(turma)}><Icone nome="opcoes" tamanho={20} /></button>

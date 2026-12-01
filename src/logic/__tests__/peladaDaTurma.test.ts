@@ -27,6 +27,14 @@ describe('pelada em andamento para a turma (PLANO.md, seção 28)', () => {
     expect(pessoasDaPelada(sessao(['Zé']), turma, [], 'conta-dono')).toEqual([{ conta: 'conta-ana', nome: 'Ana', hoje: false }])
   })
 
+  it('os outros organizadores da turma (seção 33) também veem e podem receber o controle; o dono e quem já está não repetem', () => {
+    const organizadores = [{ conta: 'conta-rafa', nome: 'RAFAEL' }, { conta: 'conta-ana', nome: 'ANA ORGANIZA' }, { conta: 'conta-dono', nome: 'DONO' }]
+    expect(pessoasDaPelada(sessao(['Zé']), turma, [], 'conta-dono', organizadores)).toEqual([
+      { conta: 'conta-ana', nome: 'Ana', hoje: false },
+      { conta: 'conta-rafa', nome: 'RAFAEL', hoje: false },
+    ])
+  })
+
   it('rolando: sem as encerradas, as paradas há 12 horas e as da própria conta; a mais recente primeiro', () => {
     const agora = 100 * PELADA_PARADA_MS
     const peladas = [

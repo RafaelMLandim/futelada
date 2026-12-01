@@ -3,6 +3,7 @@
 import { useEffect } from 'react'
 import { situacaoDoPlano, type DadosDoPlano, type Situacao } from '../logic/plano'
 import { obterNuvem } from '../nuvem'
+import type { ComecoDaPelada } from '../nuvem/tipos'
 import { codigoDoAparelho } from '../utils/nativo'
 import { useLembrado } from './lembrado'
 
@@ -27,6 +28,17 @@ export function usePlano(): Situacao {
 export async function usarCreditoDeTorneio(): Promise<boolean> {
   const n = await obterNuvem()
   return n ? n.usarCreditoDeTorneio() : true
+}
+
+/**
+ * Primeiro apito da pelada com a cobrança ligada (contador duplo, PLANO.md, seção 33): o servidor confere as grátis da
+ * turma e da conta e o Premium dos organizadores, e conta. Sem resposta em 8 s (internet ruim), não trava a pelada.
+ */
+export async function comecarPelada(turma: string | null): Promise<ComecoDaPelada> {
+  const [n, aparelho] = await Promise.all([obterNuvem(), codigoDoAparelho()])
+  if (!n) return { ok: true }
+  const espera = new Promise<ComecoDaPelada>((liberar) => window.setTimeout(() => liberar({ ok: true }), 8000))
+  return Promise.race([n.comecarPeladaDaTurma(turma, aparelho), espera])
 }
 
 /** Soma 1 no uso (pelada começada ou torneio grátis criado). */
