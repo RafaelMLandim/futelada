@@ -8,6 +8,8 @@ import { VoltarAoInicio } from '../components/navegacao'
 import { artilharia, cartoesDoDia, garcons, goleiroDaSelecao, goleirosMenosVazados, placarDosColetes, vitoriasPorJogador } from '../logic'
 import { useConta } from '../store/conta'
 import { cronometroComecou, guardarPeladaEncerrada, peladaEncerrada } from '../store/encerramento'
+import { contaDoCampo } from '../store/caixinhas'
+import { codigoDaPelada } from '../store/linkDaPelada'
 import type { Pelada } from '../store/usePelada'
 import type { Partida } from '../types/pelada'
 import { corDoTimeDaPelada, textoSobre } from '../utils/cores'
@@ -57,7 +59,7 @@ export function Tabela({ pelada, data, cobranca }: { pelada: Pelada; data?: stri
   // Ao encerrar, quem entrou com o Google guarda a pelada no histórico; depois volta para o início
   const voltarAoInicio = useContext(VoltarAoInicio)
   const encerrar = () => {
-    if (!ajudando && conta.logado) guardarPeladaEncerrada(peladaEncerrada(estado, app.crono))
+    if (!ajudando && conta.logado) guardarPeladaEncerrada(peladaEncerrada(estado, app.crono), codigoDaPelada(app))
     pelada.encerrar()
     voltarAoInicio?.()
   }
@@ -114,8 +116,10 @@ export function Tabela({ pelada, data, cobranca }: { pelada: Pelada; data?: stri
   const coletes = [estado.config.coletes.A, estado.config.coletes.B]
   const corDoTime = (numero: number) => corDoTimeDaPelada(numero, coletes)
 
-  // Campo pago ligado: só encerra depois de lançar no caixa (entra o que pagaram e sai o campo); senão o caixa fica errado
-  const faltaLancarNoCaixa = estado.config.pagamento.ativo && !estado.caixaLancado && conta.logado && !ajudando
+  // Campo pago com valor por pessoa: só encerra depois de lançar no caixa (entra o que pagaram e sai o campo); senão o
+  // caixa fica errado. No "Dividir o campo" a cobrança abre ao encerrar, com o valor fechado (seção 34).
+  const faltaLancarNoCaixa = estado.config.pagamento.ativo && estado.config.pagamento.modo === 'fixo' && !estado.caixaLancado && conta.logado && !ajudando
+  const campoNoFim = conta.logado && !ajudando ? contaDoCampo(estado) : null
   const [lancarAntes, setLancarAntes] = useState(false)
   const noCaixa = useLancarNoCaixa(pelada)
   const [lancando, setLancando] = useState(false)
@@ -336,6 +340,11 @@ export function Tabela({ pelada, data, cobranca }: { pelada: Pelada; data?: stri
               </div>
               {partidaQueVaiFechar && (
                 <div className="mut" style={{ color: 'var(--navy)', fontWeight: 700 }}>⚽ {partidaQueVaiFechar}</div>
+              )}
+              {campoNoFim && (
+                <div className="mut" style={{ color: 'var(--navy)', fontWeight: 700 }}>
+                  💰 Campo: {reais(campoNoFim.valor)} cada ({reais(campoNoFim.campo)} ÷ {campoNoFim.pessoas}). O Pix abre no link da pelada, na aba Pagar, e quem pagar entra no caixa.
+                </div>
               )}
               {ajudando
                 ? <div className="mut" style={{ color: 'var(--verde)', fontWeight: 700 }}>✓ Os resultados vão para o histórico {ajudando.nomeDaTurma ? `da ${ajudando.nomeDaTurma}` : `de ${ajudando.nomeDoDono ?? 'quem criou a pelada'}`}.</div>

@@ -131,3 +131,33 @@ describe('o que a turma compartilhada libera para os organizadores', () => {
     await assertSucceeds(updateDoc(doc(rafael(), PELADA), { app: { estado: { placar: [1, 0] }, crono: {} }, encerrada: true, atualizadaEm: 2 }))
   })
 })
+
+describe('caixa da turma (seção 34)', () => {
+  test('o caixa e as caixinhas da turma: os organizadores leem, lançam e apagam; estranho nada', async () => {
+    await criarComRafael()
+    await assertSucceeds(setDoc(doc(rafael(), `${TURMA}/caixa/l1`), { tipo: 'entrada', valor: 10, descricao: 'Campo · BETO', data: 1, turma: 'T1' }))
+    await assertSucceeds(getDocs(collection(bruno(), `${TURMA}/caixa`)))
+    await assertSucceeds(deleteDoc(doc(bruno(), `${TURMA}/caixa/l1`)))
+    await assertSucceeds(setDoc(doc(bruno(), `${TURMA}/caixinhas/c1`), { nome: 'Bola nova', meta: 100, data: 1, turma: 'T1' }))
+    await assertFails(getDocs(collection(beto(), `${TURMA}/caixa`)))
+    await assertFails(setDoc(doc(beto(), `${TURMA}/caixa/l2`), { tipo: 'saida', valor: 999, descricao: 'Roubo', data: 1 }))
+    await assertFails(getDoc(doc(beto(), `${TURMA}/caixinhas/c1`)))
+  })
+
+  test('cobrança da turma: o co-organizador confirma e republica; estranho só avisa', async () => {
+    await criarComRafael()
+    const COBRANCA = 'cobrancas/CAMPO1'
+    const cobranca = (organizador) => ({ organizador, data: 'TER', valor: 10, pix: 'x', chave: 'k', recebedor: 'Bruno', confirmarAuto: false, jogadores: [], turma: 'T1' })
+    // só cria com turma quem organiza a turma
+    await assertFails(setDoc(doc(beto(), COBRANCA), cobranca('beto')))
+    await assertSucceeds(setDoc(doc(bruno(), COBRANCA), cobranca('bruno')))
+    await assertSucceeds(setDoc(doc(beto(), `${COBRANCA}/avisos/beto`), { status: 'avisou', nome: 'BETO', em: 1 }))
+    await assertFails(setDoc(doc(beto(), `${COBRANCA}/avisos/beto`), { status: 'pago', nome: 'BETO', em: 2 }))
+    await assertSucceeds(setDoc(doc(rafael(), `${COBRANCA}/avisos/beto`), { status: 'pago', nome: 'BETO', em: 3 }))
+    await assertSucceeds(setDoc(doc(rafael(), COBRANCA), cobranca('rafael')))
+    await assertFails(setDoc(doc(beto(), COBRANCA), cobranca('beto')))
+    // cobrança sem turma: só quem criou, como antes
+    await assertSucceeds(setDoc(doc(bruno(), 'cobrancas/SO'), { organizador: 'bruno', valor: 1 }))
+    await assertFails(setDoc(doc(rafael(), 'cobrancas/SO/avisos/beto'), { status: 'pago', nome: 'BETO', em: 1 }))
+  })
+})

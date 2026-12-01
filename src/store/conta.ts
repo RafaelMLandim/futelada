@@ -118,7 +118,7 @@ export function useCaixa() {
     return () => { ativo = false; parar() }
   }, [])
   const lancar = useCallback(async (movimentos: MovimentoDoCaixa[]) => { await (await obterNuvem())?.lancarNoCaixa(movimentos) }, [])
-  const apagar = useCallback(async (id: string) => { await (await obterNuvem())?.apagarLancamento(id) }, [])
+  const apagar = useCallback(async (lancamento: Pick<Lancamento, 'id' | 'turma'>) => { await (await obterNuvem())?.apagarLancamento(lancamento) }, [])
   return { lancamentos, saldo: saldoDoCaixa(lancamentos ?? []), lancar, apagar }
 }
 

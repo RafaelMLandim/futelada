@@ -1574,3 +1574,16 @@ Decidido: a carta do torneio fica **separada** da pelada; quem foi digitado pelo
     - **Excluir a conta:** turma com outros organizadores passa para o próximo (e a conta sai); sozinho, a turma sai inteira.
     - **Publicado (01/12):** site, regras e funções no Firebase; app 1.0.31 (Android versionCode 32) enviado à revisão do teste fechado; iPhone 1.0.31 pelo Codemagic (build disparado à mão).
     - **Falta:** caixa compartilhado da turma (o caixa continua de cada um). Subir a `versaoMinima` quando a versão nova estiver nas lojas, para os celulares antigos pararem de gravar no lugar antigo.
+
+## 34. Campo cobrado no fim e caixa da turma (01/12/2026)
+
+**Por quê:** no "Dividir o campo" o valor muda a cada pessoa que entra na lista (R$ 120 ÷ 10 = R$ 12; com 12, R$ 10). Quem pagava cedo pagava mais, e o "Lançar no caixa" contava pagos × o valor do fim (o caixa ficava diferente do banco). E com vários organizadores (seção 33) cada um tinha o próprio caixa.
+
+**Decisões (01/12):**
+- **"Dividir o campo": a cobrança abre só quando a pelada encerra**, com o valor fechado (campo ÷ quem jogou, para cima no centavo). Durante a pelada o link não tem a aba Pagar; a janela do campo mostra a conta prevista e deixa marcar quem pagou em dinheiro.
+- **"Valor por pessoa" continua como está** (paga na hora; o valor não muda) e continua "Lançar no caixa" antes de encerrar.
+- **Ao encerrar** (no celular de quem guarda a pelada, o dono dela): vira uma **caixinha do campo** ("Campo · 01/12") no caixa da turma, com o link da própria pelada (`?pelada=`, aba Pagar). Sai o campo do caixa na hora; cada pagamento confirmado entra sozinho (como nas caixinhas, seção 19). Quem já estava marcado como pago entra pago.
+- **Pix:** continua o de quem configurou o campo pago (os organizadores se acertam entre eles).
+- **Caixa e caixinhas da turma:** ficam em `turmas/{id}/caixa` e `turmas/{id}/caixinhas`; qualquer organizador vê, lança, confirma pagamento e apaga. Lançamento sem turma continua na conta. A cobrança da caixinha guarda a `turma`, e as regras deixam qualquer organizador dela confirmar.
+- **Migração:** os lançamentos e caixinhas da conta com a turma são copiados para a turma (mesmo id) e marcados `naTurma` no lugar antigo (o que um app antigo gravar depois é copiado na próxima vez). O caixa mostra os da turma e só os da conta que não são de turma compartilhada.
+- **Lançamento automático com id fixo** (caixinha + jogador): dois organizadores com o caixa aberto não lançam o mesmo pagamento duas vezes.

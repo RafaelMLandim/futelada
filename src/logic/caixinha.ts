@@ -21,6 +21,8 @@ export type Caixinha = {
   recebedor: string
   data: number // criada em
   encerrada?: boolean
+  confirmarAuto?: boolean // "Já paguei" já vale como pago (a caixinha do campo segue o ajuste do campo pago)
+  campo?: boolean // a caixinha do campo de uma pelada (seção 34): o link é o da pelada
 }
 
 /**
@@ -66,7 +68,7 @@ export function resumoDaCaixinha(caixinha: Caixinha, status: Record<string, Stat
 export function entradasQueFaltam(caixinha: Caixinha, status: Record<string, StatusPagamento>, lancamentos: MovimentoDoCaixa[], agora: number): MovimentoDoCaixa[] {
   const jaEntraram = new Set(lancamentos.filter((lancamento) => lancamento.caixinha === caixinha.id && lancamento.jogador).map((lancamento) => lancamento.jogador))
   return caixinha.jogadores.filter((jogador) => status[jogador.id] === 'pago' && !jaEntraram.has(jogador.id)).map((jogador) => ({
-    tipo: 'entrada', valor: caixinha.valorPorPessoa, descricao: `${caixinha.nome} · ${jogador.nome}`, data: agora,
+    id: `${caixinha.id}-${jogador.id}`, tipo: 'entrada', valor: caixinha.valorPorPessoa, descricao: `${caixinha.nome} · ${jogador.nome}`, data: agora,
     caixinha: caixinha.id, jogador: jogador.id, ...(caixinha.turma && { turma: caixinha.turma }),
   }))
 }

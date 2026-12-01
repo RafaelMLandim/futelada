@@ -71,7 +71,7 @@ export function Caixa({ onVoltar }: { onVoltar: () => void }) {
               {lancamentos?.length === 0 && <div className="pb mut">Nada lançado ainda. Use os botões acima ou "Lançar no caixa" no campo pago da pelada.</div>}
               {lancamentos?.map((l) => (
                 <button key={l.id} className="tr" style={{ width: '100%', border: 0, font: 'inherit', color: 'var(--navy)', textAlign: 'left', cursor: 'pointer' }}
-                  onClick={() => confirmar({ titulo: 'Apagar lançamento?', mensagem: `${l.descricao} · ${reais(l.valor)}`, botao: 'Apagar', perigo: true, aoConfirmar: () => void apagar(l.id) })}>
+                  onClick={() => confirmar({ titulo: 'Apagar lançamento?', mensagem: `${l.descricao} · ${reais(l.valor)}`, botao: 'Apagar', perigo: true, aoConfirmar: () => void apagar(l) })}>
                   <span className="mut" style={{ width: 62, flex: 'none', fontSize: 12 }}>{diaCurto(l.data)}</span>
                   <span className="nome" style={{ whiteSpace: 'normal' }}>
                     {l.descricao}

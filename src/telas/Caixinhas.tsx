@@ -8,6 +8,7 @@ import type { Lancamento, Turma } from '../nuvem/tipos'
 import { carregar } from '../store/armazenamento'
 import { criarCaixinha, encerrarCaixinha, marcarNaCaixinha, mudarParticipantes, useLancarCaixinha, useStatusDaCaixinha } from '../store/caixinhas'
 import { linkDePagamento } from '../store/cobranca'
+import { linkDaPelada } from '../store/linkDaPelada'
 import { useJogadoresDaTurma } from '../store/turmas'
 import type { StatusPagamento } from '../types/pelada'
 import { useConfirmar } from '../utils/confirmacao'
@@ -15,8 +16,8 @@ import { maiusculas, normalizarNome, reais } from '../utils/formatar'
 import { compartilharTexto } from '../utils/nativo'
 import { pixCopiaECola } from '../utils/pix'
 
-type Lancar = (movimentos: Omit<Lancamento, 'id'>[]) => Promise<void>
-type Apagar = (id: string) => Promise<void>
+type Lancar = (movimentos: (Omit<Lancamento, 'id'> & { id?: string })[]) => Promise<void>
+type Apagar = (lancamento: Lancamento) => Promise<void>
 
 /** As caixinhas da turma escolhida no Caixa (todas, no "Todas"), cada uma com a barra da meta. */
 export function SecaoDeCaixinhas({ caixinhas, turmas, turmaDoFiltro, lancamentos, lancar, apagar, onSaida }: {
@@ -225,7 +226,7 @@ function CaixinhaAberta({ caixinha, lancamentos, onSaida, onFechar }: { caixinha
     setAviso('Pix copia e cola copiado!')
   }
   const compartilharLink = async () => {
-    const texto = `💰 ${caixinha.nome}${caixinha.descricao ? ` · ${caixinha.descricao}` : ''}\n${reais(caixinha.valorPorPessoa)} cada. Pague pelo Pix e marque seu nome: ${linkDePagamento(caixinha.cobranca)}`
+    const texto = `💰 ${caixinha.nome}${caixinha.descricao ? ` · ${caixinha.descricao}` : ''}\n${reais(caixinha.valorPorPessoa)} cada. Pague pelo Pix e marque seu nome: ${caixinha.campo ? linkDaPelada(caixinha.cobranca) : linkDePagamento(caixinha.cobranca)}`
     if (!(await compartilharTexto({ text: texto }))) { await navigator.clipboard.writeText(texto).catch(() => null); setAviso('Link copiado! É só colar no grupo.') }
   }
   const alternar = (jogador: JogadorDaCaixinha) => void marcarNaCaixinha(caixinha, jogador, status[jogador.id] === 'pago' ? null : 'pago')

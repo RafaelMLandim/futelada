@@ -53,8 +53,8 @@ export function LinkDaPelada({ codigo, aoVoltar }: { codigo: string; aoVoltar?: 
   const carregando = lista === undefined || pagar === undefined || aoVivo === undefined
   if (carregando && !noApp) return <SemPelada carregando />
   if (!partes.length) return <SemPelada carregando={carregando} />
-  // sem escolha: o jogo, se já começou; senão, a lista; senão, o que tiver
-  const padrao: Parte = aoVivo && comecou(aoVivo) ? 'aovivo' : lista ? 'lista' : pagar ? 'pagar' : partes[0]
+  // sem escolha: o pagamento, se a pelada acabou e cobra o campo; o jogo, se já começou; senão, a lista; senão, o que tiver
+  const padrao: Parte = aoVivo?.encerrada && pagar ? 'pagar' : aoVivo && comecou(aoVivo) ? 'aovivo' : lista ? 'lista' : pagar ? 'pagar' : partes[0]
   const parte = escolhida && partes.includes(escolhida) ? escolhida : padrao
 
   const abas = (partes.length > 1 || aoVoltar) && (

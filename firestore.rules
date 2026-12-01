@@ -110,6 +110,13 @@ service cloud.firestore {
         allow read, create, update: if organizador();
         allow delete: if comContaNaTurma() && daTurma().dono == request.auth.uid;
       }
+      // o caixa e as caixinhas da turma (seção 34): qualquer organizador vê, lança e apaga
+      match /caixa/{lancamento} {
+        allow read, write: if organizador();
+      }
+      match /caixinhas/{caixinha} {
+        allow read, write: if organizador();
+      }
     }
 
     match /listas/{codigo} {
@@ -235,18 +242,36 @@ service cloud.firestore {
     // Campo pago da pelada (PLANO.md, seção 12): o organizador publica a cobrança; quem tem o
     // link lê e avisa "já paguei" no próprio registro; só o organizador marca "pago" (a não ser
     // que ele tenha ligado a confirmação automática). Ninguém de fora desfaz um "pago".
+    // A cobrança de uma caixinha da turma (seção 34) guarda a `turma`: qualquer organizador dela cuida.
     match /cobrancas/{codigo} {
+      function organizadorDaTurma(dados) {
+        return request.auth != null && request.auth.token.firebase.sign_in_provider != 'anonymous'
+          && dados.get('turma', null) is string
+          && exists(/databases/$(database)/documents/turmas/$(dados.turma))
+          && request.auth.uid in get(/databases/$(database)/documents/turmas/$(dados.turma)).data.organizadores;
+      }
       // get = quem tem o código; list só as próprias (excluir a conta), ninguém lista as dos outros
       allow get: if request.auth != null;
       allow list: if request.auth != null && resource.data.organizador == request.auth.uid;
-      allow create: if request.auth != null && request.resource.data.organizador == request.auth.uid;
-      allow update, delete: if request.auth != null && resource.data.organizador == request.auth.uid;
+      allow create: if request.auth != null && request.resource.data.organizador == request.auth.uid
+        && (!('turma' in request.resource.data) || organizadorDaTurma(request.resource.data));
+      allow update: if request.auth != null && request.resource.data.organizador == request.auth.uid
+        && (resource.data.organizador == request.auth.uid || organizadorDaTurma(resource.data))
+        && (!('turma' in request.resource.data) || organizadorDaTurma(request.resource.data));
+      allow delete: if request.auth != null && (resource.data.organizador == request.auth.uid || organizadorDaTurma(resource.data));
 
       match /avisos/{jogador} {
         function cobranca() { return get(/databases/$(database)/documents/cobrancas/$(codigo)).data; }
+        function organizadorDaTurmaDaCobranca() {
+          return request.auth.token.firebase.sign_in_provider != 'anonymous'
+            && cobranca().get('turma', null) is string
+            && exists(/databases/$(database)/documents/turmas/$(cobranca().turma))
+            && request.auth.uid in get(/databases/$(database)/documents/turmas/$(cobranca().turma)).data.organizadores;
+        }
         allow read: if request.auth != null;
         allow write: if request.auth != null && (
           cobranca().organizador == request.auth.uid
+          || organizadorDaTurmaDaCobranca()
           || ((resource == null || resource.data.status != 'pago')
               && (request.resource.data.status == 'avisou'
                   || (request.resource.data.status == 'pago' && cobranca().confirmarAuto == true))));

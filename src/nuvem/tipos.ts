@@ -21,6 +21,7 @@ export type CobrancaNuvem = {
   jogadores: { id: string; nome: string }[]
   titulo?: string // caixinha: o nome ("Bola nova"); sem título = o campo da pelada
   descricao?: string // caixinha: o motivo
+  turma?: string // a turma da caixinha (seção 34): qualquer organizador dela confirma quem pagou
 }
 /**
  * Pelada compartilhada (PLANO.md, seção 16): o que quem acompanha vê ao vivo. O cronômetro vai como
@@ -185,8 +186,9 @@ export interface Nuvem {
   sair(): Promise<void>
   /** Lançamentos do caixa de quem está logado (vazio sem login), do mais novo ao mais antigo. */
   ouvirCaixa(aoMudar: (lancamentos: Lancamento[]) => void, aoErro?: (e: Error) => void): () => void
-  lancarNoCaixa(lancamentos: Omit<Lancamento, 'id'>[]): Promise<void>
-  apagarLancamento(id: string): Promise<void>
+  /** No caixa da turma, se a conta organiza a turma do lançamento (seção 34); senão, na conta. Com id, não repete. */
+  lancarNoCaixa(lancamentos: (Omit<Lancamento, 'id'> & { id?: string })[]): Promise<void>
+  apagarLancamento(lancamento: Pick<Lancamento, 'id' | 'turma'>): Promise<void>
   /** Caixinhas do caixa ("Bola nova"), da mais nova à mais antiga; vazio sem login. */
   ouvirCaixinhas(aoMudar: (caixinhas: Caixinha[]) => void, aoErro?: (e: Error) => void): () => void
   salvarCaixinha(caixinha: Caixinha): Promise<void>

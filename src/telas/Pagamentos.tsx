@@ -23,6 +23,8 @@ export function Pagamentos({ pelada, cobranca, onFechar }: { pelada: Pelada; cob
   const pix = montarCobranca(estado).pix
   const [aviso, setAviso] = useState<string | null>(null)
   const semPix = !pagamento.chavePix.trim() || !pagamento.recebedor.trim()
+  // "Dividir o campo" (seção 34): o valor muda a cada um que entra, então o Pix só abre quando a pelada encerra
+  const noFim = pagamento.modo !== 'fixo'
   const conta = useConta()
   const noCaixa = useLancarNoCaixa(pelada)
   const lancarNoCaixa = async () => {
@@ -50,11 +52,18 @@ export function Pagamentos({ pelada, cobranca, onFechar }: { pelada: Pelada; cob
         </div>
         <div className="pb" style={{ display: 'grid', gap: 10, overflowY: 'auto' }}>
           <div className="row" style={{ justifyContent: 'space-around', textAlign: 'center' }}>
-            <div><div className="num" style={{ fontSize: 30 }}>{reais(resumo.valor)}</div><div className="mut">por pessoa</div></div>
+            <div><div className="num" style={{ fontSize: 30 }}>{noFim ? '~' : ''}{reais(resumo.valor)}</div><div className="mut">{noFim ? 'por pessoa, hoje' : 'por pessoa'}</div></div>
             <div><div className="num" style={{ fontSize: 30 }}>{resumo.pagos}/{resumo.pessoas}</div><div className="mut">pagaram</div></div>
             <div><div className="num" style={{ fontSize: 30, color: resumo.sobra >= 0 ? 'var(--verde)' : 'var(--navy)' }}>{reais(resumo.arrecadado)}</div><div className="mut">de {reais(resumo.campo)}</div></div>
           </div>
-          {semPix
+          {noFim
+            ? (
+              <div className="mut" style={{ color: 'var(--navy)', fontWeight: 600, textAlign: 'center' }}>
+                {reais(resumo.campo)} ÷ {resumo.pessoas} na lista. O valor fecha quando a pelada encerrar (o campo ÷ quem jogou): aí o Pix abre no link da pelada, na aba Pagar, e quem pagar entra no caixa.
+                {semPix && <div style={{ color: 'var(--vermelho)', fontWeight: 700, marginTop: 6 }}>Cadastre a chave Pix e o nome de quem recebe nos Ajustes.</div>}
+              </div>
+            )
+            : semPix
             ? <div className="mut" style={{ color: 'var(--vermelho)', fontWeight: 700, textAlign: 'center' }}>Cadastre a chave Pix e o nome de quem recebe nos Ajustes.</div>
             : (
               <>
@@ -65,7 +74,7 @@ export function Pagamentos({ pelada, cobranca, onFechar }: { pelada: Pelada; cob
                 </div>
               </>
             )}
-          {conta.logado && (
+          {conta.logado && !noFim && (
             estado.caixaLancado
               ? <div className="mut" style={{ textAlign: 'center' }}>✓ Já lançado no caixa</div>
               : <button className="btn w sm" disabled={resumo.arrecadado <= 0} onClick={lancarNoCaixa}>
@@ -73,7 +82,7 @@ export function Pagamentos({ pelada, cobranca, onFechar }: { pelada: Pelada; cob
                 </button>
           )}
           {aviso && <div role="status" className="mut" style={{ textAlign: 'center', color: 'var(--navy)', fontWeight: 700 }}>{aviso}</div>}
-          <div className="mut" style={{ fontSize: 12 }}>Toque no nome para marcar como pago (ou desfazer). Amarelo: avisou que pagou, confira no banco.</div>
+          <div className="mut" style={{ fontSize: 12 }}>{noFim ? 'Pagou em dinheiro? Toque no nome para marcar como pago (ou desfazer).' : 'Toque no nome para marcar como pago (ou desfazer). Amarelo: avisou que pagou, confira no banco.'}</div>
           <div style={{ display: 'grid', gap: 4 }}>
             {pagantes(estado).map((j) => {
               const status = estado.pagamentos[j.id]?.status

@@ -29,7 +29,7 @@ describe('caixinha', () => {
   it('cada pagamento confirmado entra uma vez no caixa; desfeito, sai', () => {
     const lancamentos = [{ id: 'l1', tipo: 'entrada' as const, valor: 10, descricao: '', data: 1, caixinha: 'bola', jogador: 'j0' }]
     expect(entradasQueFaltam(bola, { j0: 'pago', j1: 'pago', j2: 'avisou' }, lancamentos, 5)).toEqual([
-      { tipo: 'entrada', valor: 10, descricao: 'Bola nova · JOGADOR 1', data: 5, caixinha: 'bola', jogador: 'j1', turma: 'quarta' },
+      { id: 'bola-j1', tipo: 'entrada', valor: 10, descricao: 'Bola nova · JOGADOR 1', data: 5, caixinha: 'bola', jogador: 'j1', turma: 'quarta' },
     ])
     expect(entradasDesfeitas(bola, { j1: 'pago' }, lancamentos).map((lancamento) => lancamento.id)).toEqual(['l1'])
   })

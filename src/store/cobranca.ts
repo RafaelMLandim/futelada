@@ -32,7 +32,8 @@ export function useCobranca(pelada: Pelada) {
   const { app, aplicar } = pelada
   const { estado } = app
   const { pagamento } = estado.config
-  const codigo = pagamento.ativo ? estado.cobranca : null
+  // no "Dividir o campo" o link só cobra quando a pelada encerra, com o valor fechado (seção 34)
+  const codigo = pagamento.ativo && pagamento.modo === 'fixo' ? estado.cobranca : null
   const [avisos, setAvisos] = useState<Record<string, AvisoPagamento>>({})
 
   // Publica (de novo) quando muda o valor, a lista ou o Pix

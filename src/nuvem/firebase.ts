@@ -154,6 +154,9 @@ export function criarNuvemFirebase(): Nuvem {
   // a turma compartilhada (PLANO.md, seção 33): os organizadores, os jogadores e o histórico dela
   const turmaCompartilhada = (turma: string) => doc(db, 'turmas', turma)
   const historicoDaTurma = (turma: string) => collection(db, 'turmas', turma, 'historico')
+  // o caixa e as caixinhas da turma (seção 34): todos os organizadores veem e lançam
+  const caixaDaTurma = (turma: string) => collection(db, 'turmas', turma, 'caixa')
+  const caixinhasDaTurma = (turma: string) => collection(db, 'turmas', turma, 'caixinhas')
   const peladasDaCarta = (dono: string) => collection(db, 'cartas', dono, 'peladas')
   const torneiosDaCarta = (dono: string) => collection(db, 'cartas', dono, 'torneios')
   const listaDaPelada = (codigo: string) => doc(db, 'listas', codigo)
@@ -238,6 +241,84 @@ export function criarNuvemFirebase(): Nuvem {
     migracoes.set(dono, migracao)
     return migracao
   }
+  /** A cópia do caixa de cada conta para as turmas, uma vez por vez que o app abre (por conjunto de turmas). */
+  const copiasDoCaixa = new Map<string, Promise<void>>()
+  /**
+   * O caixa e as caixinhas da conta com uma turma que ela organiza vão para a turma (seção 34), com o mesmo id, e
+   * ficam marcados `naTurma` no lugar antigo (o que um app antigo gravar depois é copiado na próxima vez).
+   */
+  function copiarCaixaParaAsTurmas(dono: string, turmas: string[]) {
+    const chave = `${dono}:${[...turmas].sort().join(',')}`
+    const emAndamento = copiasDoCaixa.get(chave)
+    if (emAndamento) return emAndamento
+    const copia = (async () => {
+      if (!turmas.length) return
+      const escritas: [DocumentReference, object][] = []
+      const marcar: DocumentReference[] = []
+      const cobrancasDaTurma: [string, string][] = []
+      for (const [daConta, daTurma] of [[caixa, caixaDaTurma], [caixinhas, caixinhasDaTurma]] as const) {
+        for (const item of (await getDocs(daConta(dono))).docs) {
+          const dados = item.data() as { turma?: string | null; naTurma?: boolean; encerrada?: boolean; cobranca?: string }
+          if (!dados.turma || dados.naTurma || !turmas.includes(dados.turma)) continue
+          escritas.push([doc(daTurma(dados.turma), item.id), dados])
+          marcar.push(item.ref)
+          if (daConta === caixinhas && !dados.encerrada && dados.cobranca) cobrancasDaTurma.push([dados.cobranca, dados.turma])
+        }
+      }
+      for (let i = 0; i < escritas.length; i += 200) {
+        const lote = writeBatch(db)
+        for (const [ref, valor] of escritas.slice(i, i + 200)) lote.set(ref, valor)
+        for (const ref of marcar.slice(i, i + 200)) lote.update(ref, { naTurma: true })
+        await lote.commit()
+      }
+      // a cobrança da caixinha guarda a turma: qualquer organizador confirma quem pagou
+      for (const [codigo, turma] of cobrancasDaTurma) await updateDoc(doc(db, 'cobrancas', codigo), { turma }).catch(() => null)
+    })()
+    copia.catch((erro) => { console.error('Não deu para levar o caixa para a turma', erro); copiasDoCaixa.delete(chave) })
+    copiasDoCaixa.set(chave, copia)
+    return copia
+  }
+  /**
+   * Junta a coleção da conta com a mesma coleção de cada turma que a conta organiza (seção 34). Da conta, só o que não
+   * é de uma dessas turmas (o que é já foi copiado para ela). Do mais novo ao mais antigo.
+   */
+  function ouvirDaContaEDasTurmas<T extends { id: string; turma?: string | null; data: number }>(
+    daConta: (dono: string) => ReturnType<typeof collection>, daTurma: (turma: string) => ReturnType<typeof collection>,
+    aoMudar: (itens: T[]) => void, aoErro?: (e: Error) => void,
+  ) {
+    let daContaAgora: T[] | null = null
+    let organizo: Set<string> | null = null
+    const dasTurmas = new Map<string, T[]>()
+    const paradas = new Map<string, () => void>()
+    const avisar = () => {
+      if (!daContaAgora || !organizo) return
+      const turmas = organizo
+      const todas = [...dasTurmas.values()].flat()
+      const vistas = new Set(todas.map((item) => item.id))
+      aoMudar([...todas, ...daContaAgora.filter((item) => !vistas.has(item.id) && !(item.turma && turmas.has(item.turma)))].sort((a, b) => b.data - a.data))
+    }
+    const pararConta = ouvirDoPerfil<T>(daConta, (itens) => { daContaAgora = itens; avisar() }, aoErro)
+    const pararTurmas = ouvirTurmasQueOrganizo((turmas) => {
+      const ids = new Set((turmas ?? []).map((turma) => turma.id))
+      organizo = ids
+      const dono = auth.currentUser?.uid
+      if (dono && ids.size) void copiarCaixaParaAsTurmas(dono, [...ids]).catch(() => null)
+      for (const [id, parar] of paradas) if (!ids.has(id)) { parar(); paradas.delete(id); dasTurmas.delete(id) }
+      for (const id of ids) {
+        if (paradas.has(id)) continue
+        paradas.set(id, onSnapshot(daTurma(id), (s) => {
+          dasTurmas.set(id, s.docs.map((d) => ({ ...(d.data() as object), turma: id, id: d.id }) as T))
+          avisar()
+        }, () => null))
+      }
+      avisar()
+    })
+    return () => { pararConta(); pararTurmas(); paradas.forEach((parar) => parar()) }
+  }
+  /** Onde gravar o que é de uma turma: na turma, se a conta organiza; senão, na conta. */
+  const daTurmaOuDaConta = (turma: string | null | undefined, daTurma: (turma: string) => ReturnType<typeof collection>, daConta: ReturnType<typeof collection>) =>
+    (turma && turmasQueOrganizo.has(turma) ? daTurma(turma) : daConta)
+
   /** Acompanha as turmas que a conta organiza (vazio sem login ou anônimo). */
   function ouvirTurmasQueOrganizo(aoMudar: (turmas: Turma[] | null) => void) {
     let parar = () => {}
@@ -839,7 +920,7 @@ export function criarNuvemFirebase(): Nuvem {
       await signInAnonymously(auth)
     },
     ouvirCaixa(aoMudar, aoErro) {
-      return ouvirDoPerfil<Lancamento>(caixa, aoMudar, aoErro)
+      return ouvirDaContaEDasTurmas<Lancamento>(caixa, caixaDaTurma, aoMudar, aoErro)
     },
     ouvirCarta(aoMudar) {
       return ouvirDoPerfil<PeladaDaCarta>(peladasDaCarta, aoMudar)
@@ -876,19 +957,24 @@ export function criarNuvemFirebase(): Nuvem {
     },
     async lancarNoCaixa(lancamentos) {
       const dono = await uid()
-      for (const l of lancamentos) void addDoc(caixa(dono), puro(l))
+      // o da turma que a conta organiza vai para o caixa da turma (seção 34); com id (pagamento de caixinha), o mesmo
+      // pagamento lançado por dois organizadores fica um só
+      for (const { id, ...lancamento } of lancamentos) {
+        const destino = daTurmaOuDaConta(lancamento.turma, caixaDaTurma, caixa(dono))
+        void (id ? setDoc(doc(destino, id), puro(lancamento)) : addDoc(destino, puro(lancamento)))
+      }
     },
-    async apagarLancamento(id) {
+    async apagarLancamento(lancamento) {
       const dono = await uid()
-      await deleteDoc(doc(caixa(dono), id))
+      await deleteDoc(doc(daTurmaOuDaConta(lancamento.turma, caixaDaTurma, caixa(dono)), lancamento.id))
     },
     ouvirCaixinhas(aoMudar, aoErro) {
-      return ouvirDoPerfil<Caixinha>(caixinhas, aoMudar, aoErro)
+      return ouvirDaContaEDasTurmas<Caixinha>(caixinhas, caixinhasDaTurma, aoMudar, aoErro)
     },
     async salvarCaixinha(caixinha) {
       const dono = await uid()
       const { id, ...dados } = caixinha
-      await setDoc(doc(caixinhas(dono), id), puro(dados))
+      await setDoc(doc(daTurmaOuDaConta(caixinha.turma, caixinhasDaTurma, caixinhas(dono)), id), puro(dados))
     },
     // o histórico (seção 33): o das turmas que a conta organiza e o da própria conta (peladas sem turma e as de antes
     // da migração; a mesma pelada nos dois lugares aparece uma vez só)
@@ -1092,6 +1178,8 @@ export function criarNuvemFirebase(): Nuvem {
       await apagarTudo([
         ...await refs(jogadoresDaTurma(turma)),
         ...await refs(historicoDaTurma(turma)),
+        ...await refs(caixaDaTurma(turma)),
+        ...await refs(caixinhasDaTurma(turma)),
         ...peladas.map((p) => doc(historico(dono), p)),
         ...(antiga ? [...await refs(jogadoresAntigos(dono, turma)), doc(turmasAntigas(dono), turma)] : []),
         // a agenda só existe se a turma tinha dia e hora (apagar o que não existe a regra não deixa)
@@ -1134,7 +1222,7 @@ export function criarNuvemFirebase(): Nuvem {
           await updateDoc(turma.ref, { organizadores: arrayRemove(dono), [`nomesDosOrganizadores.${dono}`]: deleteField() })
           continue
         }
-        refs.push(...await docs(jogadoresDaTurma(turma.id)), ...await docs(historicoDaTurma(turma.id)))
+        refs.push(...await docs(jogadoresDaTurma(turma.id)), ...await docs(historicoDaTurma(turma.id)), ...await docs(caixaDaTurma(turma.id)), ...await docs(caixinhasDaTurma(turma.id)))
         if ((await getDoc(agenda(turma.id)).catch(() => null))?.exists()) refs.push(agenda(turma.id))
         refs.push(turma.ref as DocumentReference)
       }

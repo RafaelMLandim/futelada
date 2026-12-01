@@ -281,7 +281,8 @@ export function Lista({ pelada, cobranca, onApitar }: { pelada: Pelada; cobranca
           <button className="panel row" style={{ margin: '10px 12px 0', padding: '8px 10px', cursor: 'pointer', font: 'inherit', color: 'var(--navy)', textAlign: 'left' }}
             onClick={() => setPagamentos(true)}>
             <span className="num" style={{ fontSize: 20 }}>💰</span>
-            <span style={{ flex: 1, fontWeight: 700 }}>Campo · {reais(r.valor)} cada</span>
+            {/* "Dividir o campo": o valor só fecha no fim (seção 34); até lá, a conta de agora */}
+            <span style={{ flex: 1, fontWeight: 700 }}>{estado.config.pagamento.modo === 'fixo' ? `Campo · ${reais(r.valor)} cada` : `Campo · ~${reais(r.valor)} cada · cobra no fim`}</span>
             {r.avisaram > 0 && <span className="tag" style={{ background: 'var(--amarelo)' }}>{r.avisaram} avisou</span>}
             <span className={'tag ' + (r.pagos === r.pessoas && r.pessoas ? 't-ok' : 't-warn')}>{r.pagos}/{r.pessoas} pagos</span>
           </button>

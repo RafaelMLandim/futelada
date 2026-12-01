@@ -14,6 +14,7 @@ import { PeladasQueOrganizo } from '../components/PeladasQueOrganizo'
 import { dataHoje } from '../utils/formatar'
 import { guardarPeladaEncerrada, peladaEncerrada } from '../store/encerramento'
 import { completarEstado } from '../store/migracao'
+import { codigoDaPelada } from '../store/linkDaPelada'
 import { Faixa, PeladaAoVivo } from './PeladaAoVivo'
 import { AjudarPelada } from './AjudarPelada'
 import { PeladaEncerrada } from './PeladaEncerrada'
@@ -75,7 +76,7 @@ export function PeladaApp() {
   useEffect(() => {
     if (!naNuvem?.encerrada || controlando) return
     const final = peladaEncerrada(completarEstado(naNuvem.app.estado), naNuvem.app.crono)
-    if (conta.logado) guardarPeladaEncerrada(final)
+    if (conta.logado) guardarPeladaEncerrada(final, codigoDaPelada(pelada.app))
     setEncerradaPorOutro(naNuvem) // eslint-disable-line react-hooks/set-state-in-effect
     pelada.encerrar()
   }, [naNuvem, controlando]) // eslint-disable-line react-hooks/exhaustive-deps

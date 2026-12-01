@@ -206,7 +206,7 @@ export function Config({ pelada, onPronto, onCancelar }: { pelada: Pelada; onPro
                       onChange={(ev) => mudarPag({ valorFixo: numero(ev.target.value) })} />
                   </label>
                 )
-                : <div className="mut">O valor do campo é dividido por quem está na lista (ex.: R$ 120 ÷ 12 = R$ 10 cada).</div>}
+                : <div className="mut">O valor do campo é dividido por quem jogou (ex.: R$ 120 ÷ 12 = R$ 10 cada). A cobrança abre quando a pelada encerra, no link da pelada, e quem pagar entra no caixa.</div>}
               <label style={{ display: 'grid', gap: 4 }}>
                 <span className="mut" style={{ color: 'var(--navy)', fontWeight: 700 }}>Sua chave Pix</span>
                 <input className="inp" placeholder="CPF, celular, e-mail ou chave aleatória" value={pag.chavePix}
