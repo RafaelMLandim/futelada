@@ -8,6 +8,7 @@ import { primeiroNome, useDadosDoJogador } from '../store/carta'
 import { useConta } from '../store/conta'
 import { maiusculas } from '../utils/formatar'
 import { abrirLink, nativo } from '../utils/nativo'
+import { useRecemAberto } from '../utils/recemAberto'
 import { Login } from './Login'
 
 const celularAndroid = () => /android/i.test(navigator.userAgent)
@@ -22,6 +23,7 @@ export function EntrarNaLista({ codigo, abas }: { codigo: string; abas?: ReactNo
   const { apelido, salvar } = useDadosDoJogador()
   const [apelidoEditado, setApelidoEditado] = useState<string | null>(null)
   const [lista, setLista] = useState<ListaDaPelada | null | undefined>(undefined)
+  const recemAberto = useRecemAberto()
   const [confirmados, setConfirmados] = useState<ConfirmadoNaLista[]>([])
   const [eu, setEu] = useState<string | null>(null)
   const [nome, setNome] = useState('')
@@ -89,7 +91,9 @@ export function EntrarNaLista({ codigo, abas }: { codigo: string; abas?: ReactNo
         ) : (
           <>
             {lista === undefined && <div className="vazio">Carregando…</div>}
-            {lista === null && <div className="vazio">Link não encontrado. Peça um novo para quem organiza a pelada.</div>}
+            {/* link recém-enviado: a lista pode ainda estar subindo do celular de quem organiza (aparece sozinha) */}
+            {lista === null && recemAberto && <div className="vazio">Abrindo a lista…</div>}
+            {lista === null && !recemAberto && <div className="vazio">Link não encontrado. Peça um novo para quem organiza a pelada.</div>}
           </>
         )}
         {lista && !erroAoAbrir && (

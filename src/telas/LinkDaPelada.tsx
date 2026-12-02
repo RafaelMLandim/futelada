@@ -9,6 +9,7 @@ import { EntrarNaLista } from './EntrarNaLista'
 import { PagarPelada } from './PagarPelada'
 import { nativo } from '../utils/nativo'
 import { useVoltar } from '../utils/voltar'
+import { useRecemAberto } from '../utils/recemAberto'
 import { AoVivoNoApp } from '../components/AoVivoNoApp'
 import { AcompanharPelada, SemPelada } from './PeladaAoVivo'
 
@@ -46,13 +47,15 @@ const comecou = (pelada: PeladaCompartilhada) => pelada.encerrada || !!pelada.ap
 export function LinkDaPelada({ codigo, aoVoltar }: { codigo: string; aoVoltar?: () => void }) {
   const [noApp] = useState(nativo)
   const { lista, pagar, aoVivo } = usePartesDaPelada(codigo, noApp)
+  const recemAberto = useRecemAberto()
   const [escolhida, setEscolhida] = useState<Parte | null>(null)
   useVoltar(!!aoVoltar, () => aoVoltar?.())
   // no navegador, a aba "Ao vivo" sempre aparece (é o convite para o app)
   const partes = ([['lista', lista], ['aovivo', noApp ? !!aoVivo : true], ['pagar', pagar]] as const).filter(([, tem]) => tem).map(([parte]) => parte)
   const carregando = lista === undefined || pagar === undefined || aoVivo === undefined
   if (carregando && !noApp) return <SemPelada carregando />
-  if (!partes.length) return <SemPelada carregando={carregando} />
+  // link recém-enviado: a pelada pode ainda estar subindo do celular de quem organiza
+  if (!partes.length) return <SemPelada carregando={carregando || recemAberto} />
   // sem escolha: o pagamento, se a pelada acabou e cobra o campo; o jogo, se já começou; senão, a lista; senão, o que tiver
   const padrao: Parte = aoVivo?.encerrada && pagar ? 'pagar' : aoVivo && comecou(aoVivo) ? 'aovivo' : lista ? 'lista' : pagar ? 'pagar' : partes[0]
   const parte = escolhida && partes.includes(escolhida) ? escolhida : padrao

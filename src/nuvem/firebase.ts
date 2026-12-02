@@ -1108,8 +1108,11 @@ export function criarNuvemFirebase(): Nuvem {
     async abrirListaDoDia(codigo, organizador, data) {
       await logado
       const ref = listaDaPelada(codigo)
-      if ((await getDoc(ref).catch(() => null))?.exists()) return
-      await setDoc(ref, { organizador, data })
+      // tocar na pelada de hoje esperava o servidor (ler e gravar) antes de abrir: com sinal fraco, segundos parado
+      await noMaximo((async () => {
+        if ((await getDoc(ref).catch(() => null))?.exists()) return
+        await setDoc(ref, { organizador, data })
+      })(), ESPERA_DO_LINK)
     },
     // ---- plano pago: o plano só o servidor grava; os contadores só sobem de 1 em 1 (regras) ----
     ouvirPlano(aparelho, aoMudar) {
