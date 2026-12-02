@@ -100,8 +100,11 @@ export function Lista({ pelada, cobranca, onApitar }: { pelada: Pelada; cobranca
   }
   const [avisoDoLink, setAvisoDoLink] = useState<string | null>(null)
   const compartilharLink = async () => {
+    // na primeira vez o link espera o servidor (até 2,5 s): mostra que está fazendo algo
+    if (!link.codigo) setAvisoDoLink('Criando o link…')
     const endereco = await link.criarLink().catch(() => null)
     if (!endereco) return setAvisoDoLink('Não deu para criar o link. Confira a internet.')
+    setAvisoDoLink(null)
     // o mesmo link serve a semana toda: a lista agora, o jogo ao vivo e o pagamento depois
     const texto = `⚽ Vai jogar hoje? Coloque seu nome na lista: ${endereco}\n\n📲 O jogo ao vivo é no app Dois ou Dez.`
     if (!(await compartilharTexto({ text: texto }))) { await navigator.clipboard.writeText(texto).catch(() => null); setAvisoDoLink('Link copiado! Cole no grupo.') }

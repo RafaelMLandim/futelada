@@ -84,6 +84,16 @@ function usarEmulador(): boolean {
   }
 }
 
+/**
+ * Espera a gravação no servidor, mas só até `milissegundos`: com o sinal fraco (4G ruim, iPhone) a confirmação do
+ * servidor demorava 10 s ou mais, e o botão do link não fazia nada nesse tempo. A gravação continua no celular e
+ * sobe sozinha; a página do link ouve o documento e mostra a lista assim que ele chega. Erro (sem permissão) continua erro.
+ */
+const noMaximo = (gravacao: Promise<unknown>, milissegundos: number) =>
+  Promise.race([gravacao, new Promise<void>((resolver) => setTimeout(resolver, milissegundos))])
+/** Quanto o botão de um link espera o servidor antes de abrir o compartilhar. */
+const ESPERA_DO_LINK = 2500
+
 /** O Firestore não aceita `undefined`: converte para JSON puro. */
 const puro = <T,>(v: T): T => JSON.parse(JSON.stringify(v))
 
@@ -621,7 +631,7 @@ export function criarNuvemFirebase(): Nuvem {
     // ---- link da pelada ----
     async abrirLista(codigo, data) {
       const organizador = await uid()
-      await setDoc(listaDaPelada(codigo), { organizador, data })
+      await noMaximo(setDoc(listaDaPelada(codigo), { organizador, data }), ESPERA_DO_LINK)
     },
     ouvirLista(codigo, aoMudar, aoErro) {
       let dados: ListaDaPelada | null = null
@@ -668,7 +678,7 @@ export function criarNuvemFirebase(): Nuvem {
     // ---- inscrição dos times pelo link ----
     async publicarInscricao(codigo, dados) {
       const organizador = await uid()
-      await setDoc(inscricao(codigo), { organizador, ...dados })
+      await noMaximo(setDoc(inscricao(codigo), { organizador, ...dados }), ESPERA_DO_LINK)
     },
     ouvirInscricao(codigo, aoMudar, aoErro) {
       let dados: InscricaoDoTorneio | null = null

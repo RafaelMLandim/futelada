@@ -62,9 +62,10 @@ export function Times({ hook, inscricao, onSorteio }: { hook: TorneioHook; inscr
   }
 
   const compartilharInscricao = async () => {
-    setAvisoDoLink(null)
+    setAvisoDoLink(inscricao.codigo ? null : 'Criando o link…')
     const endereco = await inscricao.criarLink().catch(() => null)
     if (!endereco) return setAvisoDoLink('Não deu para criar o link. Confira a internet.')
+    setAvisoDoLink(null)
     const texto = `🏆 ${torneio.nome}: capitão, inscreva o seu time pelo link e depois mande o link do time para os seus jogadores: ${endereco}`
     if (!(await compartilharTexto({ text: texto }))) { await navigator.clipboard.writeText(texto).catch(() => null); setAvisoDoLink('Link copiado! Cole no grupo dos capitães.') }
   }
