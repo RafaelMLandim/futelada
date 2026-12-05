@@ -147,7 +147,7 @@ export function EntrarNaLista({ codigo, abas }: { codigo: string; abas?: ReactNo
             {!nativo() && celularAndroid() && !chamadaFechada && (
               <section className="panel pb" style={{ display: 'grid', gap: 8, textAlign: 'center', color: 'var(--navy)' }}>
                 <b>Baixe o app e tenha todo o seu histórico de jogos!</b>
-                <button className="btn sm" onClick={() => void abrirLink(ENDERECO_NA_LOJA)}>Baixar na Play Store</button>
+                <button className="btn sm" onClick={() => void abrirLink(ENDERECO_NA_LOJA)}>Baixar para Android</button>
                 <button className="lnk" onClick={() => setChamadaFechada(true)}>Agora não</button>
               </section>
             )}

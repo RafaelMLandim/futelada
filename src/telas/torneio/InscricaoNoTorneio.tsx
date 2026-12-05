@@ -92,7 +92,7 @@ export function InscricaoNoTorneio({ codigo, time: timeDoLink }: { codigo: strin
         {link && !nativo() && celularAndroid() && !chamadaFechada && (
           <section className="panel pb" style={{ display: 'grid', gap: 8, textAlign: 'center', color: 'var(--navy)' }}>
             <b>Baixe o app e acompanhe o torneio: jogos, tabela e artilharia!</b>
-            <button className="btn sm" onClick={() => void abrirLink(ENDERECO_NA_LOJA)}>Baixar na Play Store</button>
+            <button className="btn sm" onClick={() => void abrirLink(ENDERECO_NA_LOJA)}>Baixar para Android</button>
             <button className="lnk" onClick={() => setChamadaFechada(true)}>Agora não</button>
           </section>
         )}

@@ -9,7 +9,7 @@ import { Barra } from './Barra'
 const ENDERECO_NO_IPHONE = 'https://testflight.apple.com/join/7Z3mzMh5'
 
 type Loja = { nome: string; endereco: string }
-const PLAY_STORE: Loja = { nome: 'Baixar na Play Store', endereco: ENDERECO_NA_LOJA }
+const PLAY_STORE: Loja = { nome: 'Baixar para Android', endereco: ENDERECO_NA_LOJA }
 const IPHONE: Loja = { nome: 'Baixar para iPhone', endereco: ENDERECO_NO_IPHONE }
 
 /** As lojas para mostrar: a do aparelho (no computador, as duas). */
