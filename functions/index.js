@@ -72,6 +72,18 @@ export const usarCreditoDeTorneio = onCall(async (req) => {
  * Começar a pelada (contador duplo, PLANO.md, seção 33): confere as peladas grátis da turma e da conta (e do celular)
  * e o Premium de todos os organizadores da turma; se for grátis, conta 1 nos três. Só um organizador da turma começa.
  */
+/**
+ * Ponte do login do iPhone (PLANO.md, seção 36): lá o banco é o SDK nativo do Firestore, que tem o próprio login. O app
+ * entra no Firebase do navegador como sempre e pede aqui um token para entrar no lado nativo com a MESMA conta. O
+ * visitante (anônimo) leva a marca `anonimo`, porque pelo token as regras não veem mais o "anonymous" do login.
+ */
+export const tokenDoAparelho = onCall(async (req) => {
+  const uid = req.auth?.uid
+  if (!uid) throw new HttpsError('unauthenticated', 'Sem login.')
+  const anonimo = req.auth.token.firebase?.sign_in_provider === 'anonymous'
+  return { token: await getAuth().createCustomToken(uid, anonimo ? { anonimo: true } : {}) }
+})
+
 export const comecarPeladaDaTurma = onCall(async (req) => {
   const uid = req.auth?.uid
   if (!uid || req.auth.token.firebase?.sign_in_provider === 'anonymous') throw new HttpsError('unauthenticated', 'Entre com a sua conta.')

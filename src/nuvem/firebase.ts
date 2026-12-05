@@ -6,10 +6,13 @@ import {
   EmailAuthProvider, GoogleAuthProvider, OAuthProvider, connectAuthEmulator, createUserWithEmailAndPassword, browserLocalPersistence, deleteUser, getAuth, getRedirectResult, indexedDBLocalPersistence, initializeAuth, linkWithCredential, linkWithRedirect, onIdTokenChanged,
   reauthenticateWithCredential, reauthenticateWithPopup, sendPasswordResetEmail, signInAnonymously, updateProfile, signInWithCredential, signInWithEmailAndPassword, signInWithRedirect, signOut, type User,
 } from 'firebase/auth'
+import { connectFirestoreEmulator, initializeFirestore, memoryLocalCache, persistentLocalCache, persistentMultipleTabManager, persistentSingleTabManager } from 'firebase/firestore'
+// o banco: o SDK web ou, no iPhone, o nativo (seção 36), com as mesmas funções do SDK web
 import {
-  addDoc, arrayRemove, arrayUnion, collection, connectFirestoreEmulator, deleteDoc, deleteField, doc, getDoc, getDocs, increment, initializeFirestore, memoryLocalCache, onSnapshot, orderBy, persistentLocalCache, query,
-  limit, persistentMultipleTabManager, persistentSingleTabManager, setDoc, updateDoc, where, writeBatch, type DocumentReference,
-} from 'firebase/firestore'
+  BANCO, addDoc, arrayRemove, arrayUnion, collection, configurarBanco, deleteDoc, deleteField, doc, getDoc, getDocs, increment, onSnapshot, orderBy, query,
+  limit, setDoc, updateDoc, where, writeBatch, type DocumentReference,
+} from './banco'
+import { criarPonteDoLogin } from './ponteDoLogin'
 import type { DadosNuvem, Operacao, PalpiteDoJogo, PalpiteDoTorneio, ParticipanteDoBolao, TorneioNoHistorico } from '../logic/torneio'
 import type { InscricaoDoTorneio, JogadorInscrito, PartidaTorneio, ResultadoJogo, TimeInscrito } from '../types/torneio'
 import { nativo, navegadorDaApple, noIphone } from '../utils/nativo'
@@ -85,14 +88,17 @@ function usarEmulador(): boolean {
 }
 
 /**
- * Espera a gravação no servidor, mas só até `milissegundos`: com o sinal fraco (4G ruim, iPhone) a confirmação do
- * servidor demorava 10 s ou mais, e o botão do link não fazia nada nesse tempo. A gravação continua no celular e
- * sobe sozinha; a página do link ouve o documento e mostra a lista assim que ele chega. Erro (sem permissão) continua erro.
+ * Espera a gravação chegar ao servidor, mas só até `milissegundos`; passou disso, dá erro (`demorou`). O link de
+ * presença só sai depois que a lista chegou: no iPhone (antes do banco nativo, seção 36) a gravação ficava presa e o
+ * app mandava um link que nunca funcionava (lista 9JKYWD, 05/12). Sem internet, o botão avisa em vez de mandar.
  */
 const noMaximo = (gravacao: Promise<unknown>, milissegundos: number) =>
+  Promise.race([gravacao, new Promise<never>((_resolver, recusar) => setTimeout(() => recusar(new Error('demorou')), milissegundos))])
+/** Quanto o botão de um link espera a lista chegar ao servidor antes de desistir. */
+const ESPERA_DO_LINK = 8000
+/** Espera no máximo `milissegundos` e segue (sem erro): para o que não pode travar a tela, como abrir a pelada de hoje. */
+const semTravar = (gravacao: Promise<unknown>, milissegundos: number) =>
   Promise.race([gravacao, new Promise<void>((resolver) => setTimeout(resolver, milissegundos))])
-/** Quanto o botão de um link espera o servidor antes de abrir o compartilhar. */
-const ESPERA_DO_LINK = 2500
 
 /** O Firestore não aceita `undefined`: converte para JSON puro. */
 const puro = <T,>(v: T): T => JSON.parse(JSON.stringify(v))
@@ -110,7 +116,7 @@ export function criarNuvemFirebase(): Nuvem {
   // navegador de dentro do app (WKWebView) às vezes fica esperando para sempre e deixa tudo lento (e a pelada sem
   // subir). Uma aba só, dona do cache, continua guardando os dados para funcionar sem internet.
   const abas = nativo() ? persistentSingleTabManager({ forceOwnership: true }) : persistentMultipleTabManager()
-  const db = initializeFirestore(app, {
+  const firestoreWeb = initializeFirestore(app, {
     localCache: paginaDoLink ? memoryLocalCache() : persistentLocalCache({ tabManager: abas }),
     // Aparelhos da Apple: o WebKit (Safari/iOS 26.4 em diante) segura as respostas do Firestore até o sinal de vida
     // de 30 s (firebase-js-sdk #9789, PLANO.md seção 32), e criar/compartilhar a pelada levava de 10 a 30 s. Com
@@ -122,7 +128,7 @@ export function criarNuvemFirebase(): Nuvem {
   const auth = noIphone() ? initializeAuth(app, { persistence: [indexedDBLocalPersistence, browserLocalPersistence] }) : getAuth(app)
   if (usarEmulador()) {
     connectAuthEmulator(auth, `http://${location.hostname}:9099`, { disableWarnings: true })
-    connectFirestoreEmulator(db, location.hostname, 8080)
+    connectFirestoreEmulator(firestoreWeb, location.hostname, 8080)
   }
   /** Função do servidor (carregada só quando precisa). */
   async function funcaoDoServidor<Pedido = unknown, Resposta = unknown>(nome: string) {
@@ -142,6 +148,17 @@ export function criarNuvemFirebase(): Nuvem {
     if (!auth.currentUser) await signInAnonymously(auth)
     return auth.currentUser!.uid
   })()
+  // O banco (seção 36): no app do iPhone, o SDK nativo do Firestore, porque o motor do Safari segurava as respostas e
+  // deixava gravações presas (a lista do link que nunca chegou). O login nativo vem pela ponte; se ela não der certo
+  // (sem internet na primeira vez, servidor fora), esta abertura do app fica com o banco da web, como antes.
+  // `banco:web` = '1' no armazenamento força a web (para comparar ou se o nativo der problema).
+  const db = BANCO
+  const forcarWeb = (() => { try { return localStorage.getItem('banco:web') === '1' } catch { return false } })()
+  if (noIphone() && !usarEmulador() && !forcarWeb) {
+    const ponte = criarPonteDoLogin(auth, logado, async () =>
+      (await (await funcaoDoServidor<undefined, { token: string }>('tokenDoAparelho'))()).data.token)
+    configurarBanco(firestoreWeb, ponte.ligada, ponte.emDia)
+  } else configurarBanco(firestoreWeb, Promise.resolve(false))
   /** uid de agora (muda ao entrar/sair da conta Google). */
   const uid = async () => { await logado; return auth.currentUser!.uid }
   const perfil = (u: User): Perfil => {
@@ -1109,10 +1126,10 @@ export function criarNuvemFirebase(): Nuvem {
       await logado
       const ref = listaDaPelada(codigo)
       // tocar na pelada de hoje esperava o servidor (ler e gravar) antes de abrir: com sinal fraco, segundos parado
-      await noMaximo((async () => {
+      await semTravar((async () => {
         if ((await getDoc(ref).catch(() => null))?.exists()) return
         await setDoc(ref, { organizador, data })
-      })(), ESPERA_DO_LINK)
+      })(), 2500)
     },
     // ---- plano pago: o plano só o servidor grava; os contadores só sobem de 1 em 1 (regras) ----
     ouvirPlano(aparelho, aoMudar) {

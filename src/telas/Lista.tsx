@@ -100,7 +100,7 @@ export function Lista({ pelada, cobranca, onApitar }: { pelada: Pelada; cobranca
   }
   const [avisoDoLink, setAvisoDoLink] = useState<string | null>(null)
   const compartilharLink = async () => {
-    // na primeira vez o link espera o servidor (até 2,5 s): mostra que está fazendo algo
+    // na primeira vez o link espera a lista chegar ao servidor (até 8 s): mostra que está fazendo algo
     if (!link.codigo) setAvisoDoLink('Criando o link…')
     const endereco = await link.criarLink().catch(() => null)
     if (!endereco) return setAvisoDoLink('Não deu para criar o link. Confira a internet.')

@@ -161,3 +161,17 @@ describe('caixa da turma (seção 34)', () => {
     await assertFails(setDoc(doc(rafael(), 'cobrancas/SO/avisos/beto'), { status: 'pago', nome: 'BETO', em: 1 }))
   })
 })
+
+describe('login do iPhone pela ponte (seção 36)', () => {
+  // no iPhone o banco é o nativo, que entra com um token do servidor: o "sign_in_provider" vira "custom"
+  const visitantePelaPonte = () => ambiente.authenticatedContext('anonimo', { anonimo: true, firebase: { sign_in_provider: 'custom' } }).firestore()
+  const contaPelaPonte = (uid) => ambiente.authenticatedContext(uid, { firebase: { sign_in_provider: 'custom' } }).firestore()
+
+  test('o visitante pela ponte continua visitante; a conta pela ponte continua conta', async () => {
+    // criar turma é só para quem tem conta
+    await assertFails(setDoc(doc(visitantePelaPonte(), TURMA), nova('anonimo')))
+    await assertSucceeds(setDoc(doc(contaPelaPonte('bruno'), TURMA), nova('bruno')))
+    // a lista de presença: o visitante pela ponte abre a dele, como o visitante de sempre
+    await assertSucceeds(setDoc(doc(visitantePelaPonte(), 'listas/LINKIPHONE'), { organizador: 'anonimo', data: '2026-12-05' }))
+  })
+})

@@ -17,7 +17,7 @@ const config: CapacitorConfig = {
     ios: {
       spm: {
         // evita o conflito de nomes de pacote do plugin de login no Swift Package Manager
-        packageOptions: { '@capacitor-firebase/authentication': { symlink: true } },
+        packageOptions: { '@capacitor-firebase/authentication': { symlink: true }, '@capacitor-firebase/firestore': { symlink: true } },
         // só o login do Google no iPhone (sem o SDK do Facebook, que o app não usa)
         swiftToolsVersion: '6.1',
         packageTraits: { '@capacitor-firebase/authentication': ['Google'] },
