@@ -118,11 +118,13 @@ export function criarNuvemFirebase(): Nuvem {
   const abas = nativo() ? persistentSingleTabManager({ forceOwnership: true }) : persistentMultipleTabManager()
   const firestoreWeb = initializeFirestore(app, {
     localCache: paginaDoLink ? memoryLocalCache() : persistentLocalCache({ tabManager: abas }),
-    // Aparelhos da Apple: o WebKit (Safari/iOS 26.4 em diante) segura as respostas do Firestore até o sinal de vida
-    // de 30 s (firebase-js-sdk #9789, PLANO.md seção 32), e criar/compartilhar a pelada levava de 10 a 30 s. Com
-    // long polling as respostas chegam na hora. No Android e no Chrome segue o normal (mais leve).
-    ...(navegadorDaApple() ? { experimentalForceLongPolling: true } : {}),
-  })
+    // Aparelhos da Apple (firebase-js-sdk #9789): desde o Safari/iOS 26.4 o WebKit segura o fim de um fetch()
+    // em stream até o sinal de vida de 30 s, e a gravação pode nunca completar. O long polling sozinho continua
+    // nesse fetch, então criar o link da pelada estourava os 8 s ("Não deu para criar o link"). Sem fetch streams
+    // o transporte volta ao XHR, que entrega a resposta na hora. No Android e no Chrome segue o normal.
+    ...(navegadorDaApple() ? { experimentalForceLongPolling: true, useFetchStreams: false } : {}),
+    // useFetchStreams é opção interna do SDK (não está no tipo público); em execução ela vale.
+  } as Parameters<typeof initializeFirestore>[1] & { useFetchStreams?: boolean })
   // No iPhone o app roda em capacitor://, onde o "popup/redirect" do login do navegador nunca termina de carregar e
   // deixava o app preso na tela de abertura. Lá o login já é o nativo (o token vem do celular), então fica sem ele.
   const auth = noIphone() ? initializeAuth(app, { persistence: [indexedDBLocalPersistence, browserLocalPersistence] }) : getAuth(app)
