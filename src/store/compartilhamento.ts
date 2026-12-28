@@ -118,24 +118,30 @@ export function useCompartilhamento(pelada: Pelada) {
     return terminou
   }, [codigo]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  /** Cria a pelada na nuvem (na primeira vez) e devolve os dois links. */
+  /** Cria a pelada na nuvem (na primeira vez, ou se a tentativa anterior não chegou ao servidor) e devolve os dois links. */
+  const criando = useRef(false)
   const criarLinks = useCallback(async (): Promise<LinksDaPelada | null> => {
     const nuvem = await obterNuvem()
     if (!nuvem) return null
     let atual = codigo
     let chave = app.chaveDeControle
-    if (!atual || !chave) {
+    const faltouCriar = !atual || !chave
+    if (faltouCriar) {
       // o mesmo código da lista e da cobrança: um link só para a pelada inteira
       atual = codigoDaPelada(app) ?? novoCodigo()
       chave = novaChave()
-      // não espera o servidor (com internet ruim a janela demorava até 7 s para abrir): ela mostra "Enviando…"
-      // até a pelada chegar, e só então o link (um link de pelada que ainda não chegou dava "Não achamos essa pelada")
-      void nuvem.criarPeladaCompartilhada(atual, { app: { estado: app.estado, crono: app.crono }, nomeDoDono: eu?.nome ?? null }, chave)
-        .catch((erro) => console.error('Não deu para criar a pelada na nuvem', erro))
       compartilhar(atual, chave)
     }
-    return { acompanhar: linkDaPelada(atual), controle: linkDeControle(atual, chave) }
-  }, [codigo, app, eu, compartilhar])
+    if ((faltouCriar || naNuvem === null) && !criando.current) {
+      criando.current = true
+      // não espera o servidor (com internet ruim a janela demorava até 7 s para abrir): ela mostra "Enviando…"
+      // até a pelada chegar, e só então o link (um link de pelada que ainda não chegou dava "Não achamos essa pelada")
+      void nuvem.criarPeladaCompartilhada(atual!, { app: { estado: app.estado, crono: app.crono }, nomeDoDono: eu?.nome ?? null }, chave!)
+        .catch((erro) => console.error('Não deu para criar a pelada na nuvem', erro))
+        .finally(() => { criando.current = false })
+    }
+    return { acompanhar: linkDaPelada(atual!), controle: linkDeControle(atual!, chave!) }
+  }, [codigo, app, eu, naNuvem, compartilhar])
 
   /** O dono retoma o controle: pega a pelada como está na nuvem (o que o outro celular marcou). */
   const retomar = useCallback(async () => {
@@ -150,11 +156,9 @@ export function useCompartilhamento(pelada: Pelada) {
   // (sem tocar em Compartilhar), para quem é da turma ver na parte Pelada do app
   const conta = useConta()
   const turma = app.estado.config.turma ?? null
-  const criando = useRef(false)
   useEffect(() => {
     if (codigo || !app.iniciada || !turma || !conta.logado || !eu || criando.current) return
-    criando.current = true
-    void criarLinks().catch(() => null).finally(() => { criando.current = false })
+    void criarLinks().catch(() => null)
   }, [codigo, app.iniciada, turma, conta.logado, eu, criarLinks])
 
   // quem pode ver: a turma com conta, quem está na pelada com conta e quem confirmou pelo link com a conta (só o dono grava)

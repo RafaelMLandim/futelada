@@ -41,7 +41,7 @@ export function useCobranca(pelada: Pelada) {
   const chave = JSON.stringify(dados)
   useEffect(() => {
     if (!codigo || !dados) return
-    const id = window.setTimeout(() => void obterNuvem().then((n) => n?.publicarCobranca(codigo, dados)), 600)
+    const id = window.setTimeout(() => void obterNuvem().then((n) => n?.publicarCobranca(codigo, dados)).catch(() => null), 600)
     return () => clearTimeout(id)
   }, [codigo, chave]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -71,18 +71,18 @@ export function useCobranca(pelada: Pelada) {
     if (codigo) void obterNuvem().then((n) => n?.avisarPagamento(codigo, jogador.id, status ? { status, nome: jogador.nome, em: Date.now() } : null))
   }, [aplicar, codigo])
 
-  /** Cria o link (se ainda não tem) e devolve o endereço. */
+  /** Cria o link (se ainda não tem), confirma no servidor e só então guarda e devolve o endereço. */
   const criarLink = useCallback(async (): Promise<string | null> => {
     const nuvem = await obterNuvem()
     if (!nuvem) return null
     let c = estado.cobranca
-    if (!c) {
-      // o mesmo código da lista e do ao vivo: um link só para a pelada inteira
-      c = codigoDaPelada(app) ?? novoCodigo()
-      const novo = c
-      aplicar((e) => ({ ...e, cobranca: novo }))
-    }
+    const novo = !c
+    if (!c) c = codigoDaPelada(app) ?? novoCodigo()
     await nuvem.publicarCobranca(c, montarCobranca(estado))
+    if (novo) {
+      const codigoCriado = c
+      aplicar((e) => ({ ...e, cobranca: codigoCriado }))
+    }
     return linkDaPelada(c)
   }, [aplicar, estado, app])
 
