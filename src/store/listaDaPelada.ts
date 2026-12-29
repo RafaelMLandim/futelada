@@ -17,6 +17,8 @@ export function useListaDaPelada(pelada: Pelada, ativa: boolean, turma: readonly
   const [confirmados, setConfirmados] = useState<ConfirmadoNaLista[]>([])
   // o código do link criado agora (o estado da pelada só traz ele no próximo render)
   const codigoCriado = useRef<string | null>(null)
+  // o código cuja presença no servidor já foi confirmada nesta abertura (evita confiar no abrirListaDoDia de 2,5 s)
+  const confirmadaNoServidor = useRef<string | null>(null)
 
   useEffect(() => {
     if (!codigo) return
@@ -28,7 +30,7 @@ export function useListaDaPelada(pelada: Pelada, ativa: boolean, turma: readonly
     return () => { vivo = false; parar() }
   }, [codigo])
 
-  /** Cria o link (se ainda não tem) e devolve o endereço. */
+  /** Cria o link (se ainda não tem ou se ainda não foi confirmado no servidor) e devolve o endereço. */
   const criarLink = useCallback(async (): Promise<string | null> => {
     const nuvem = await obterNuvem()
     if (!nuvem) return null
@@ -38,8 +40,13 @@ export function useListaDaPelada(pelada: Pelada, ativa: boolean, turma: readonly
       atual = codigoDaPelada(app) ?? novoCodigo()
       const novo = atual
       await nuvem.abrirLista(novo, dataHoje())
+      confirmadaNoServidor.current = novo
       codigoCriado.current = novo
       aplicar((estado) => ({ ...estado, listaDaPelada: novo }))
+    } else if (confirmadaNoServidor.current !== atual) {
+      // ex.: lista do dia da turma criada em segundo plano (abrirListaDoDia) que pode não ter chegado ao servidor
+      await nuvem.abrirLista(atual, dataHoje())
+      confirmadaNoServidor.current = atual
     }
     return linkDaPelada(atual)
   }, [app, aplicar])

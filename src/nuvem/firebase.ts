@@ -107,11 +107,14 @@ const puro = <T,>(v: T): T => JSON.parse(JSON.stringify(v))
 const LETRAS_DA_TELA = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
 const codigoDaTela = () => Array.from(crypto.getRandomValues(new Uint32Array(6)), (numero) => LETRAS_DA_TELA[numero % LETRAS_DA_TELA.length]).join('')
 
+export const ehPaginaDoLink = (search: string, ehNativo: boolean) =>
+  !ehNativo && /[?&](pelada|lista|pagar|ver|controle|inscricao)=/.test(search)
+
 export function criarNuvemFirebase(): Nuvem {
   const app = initializeApp(configFirebase)
-  // Quem só abriu um link do grupo (lista, pagar, acompanhar) não precisa guardar nada no aparelho: sem o cache no
-  // armazenamento do navegador, que é o que falha no iPhone (aba privada, navegador de dentro do WhatsApp/Instagram)
-  const paginaDoLink = !nativo() && /[?&](lista|pagar|ver|controle|inscricao)=/.test(location.search)
+  // Quem só abriu um link do grupo (pelada, lista, pagar, acompanhar) não precisa guardar nada no aparelho: sem o
+  // cache no armazenamento do navegador, que é o que falha no iPhone (aba privada, navegador do WhatsApp/Instagram)
+  const paginaDoLink = ehPaginaDoLink(location.search, nativo())
   // No app (Android e iPhone) só existe uma "aba": o gerente de várias abas troca travas pelo IndexedDB, que no
   // navegador de dentro do app (WKWebView) às vezes fica esperando para sempre e deixa tudo lento (e a pelada sem
   // subir). Uma aba só, dona do cache, continua guardando os dados para funcionar sem internet.
@@ -521,7 +524,7 @@ export function criarNuvemFirebase(): Nuvem {
     // ---- campo pago ----
     async publicarCobranca(codigo, dados) {
       const organizador = await uid()
-      void setDoc(cobranca(codigo), puro({ ...dados, organizador }))
+      await noMaximo(setDoc(cobranca(codigo), puro({ ...dados, organizador })), ESPERA_DO_LINK)
     },
     ouvirCobranca(codigo, aoMudar, aoErro) {
       let dados: CobrancaNuvem | null = null
@@ -557,9 +560,10 @@ export function criarNuvemFirebase(): Nuvem {
       // o código do dia da turma (seção 28.4) já pode ter uma pelada de hoje que foi cancelada: a dona apaga e começa de novo
       const antiga = await Promise.race([getDoc(peladaCompartilhada(codigo)).catch(() => null), new Promise<null>((resolver) => setTimeout(() => resolver(null), 3000))])
       if (antiga?.exists() && antiga.data().dono === dono) await deleteDoc(peladaCompartilhada(codigo)).catch(() => null)
-      // primeiro a pelada, depois a chave (a regra da chave confere o dono na pelada); sem internet, os dois sobem em ordem
-      await Promise.race([setDoc(peladaCompartilhada(codigo), puro(inicio)), new Promise((resolver) => setTimeout(resolver, 4000))])
-      setDoc(doc(db, 'peladas', codigo, 'privado', 'chave'), { valor: chave }).catch((erro) => console.error('Não deu para guardar a chave da pelada', erro))
+      // primeiro a pelada (precisa chegar ao servidor antes da chave: a regra da chave confere o dono na pelada)
+      await noMaximo(setDoc(peladaCompartilhada(codigo), puro(inicio)), ESPERA_DO_LINK)
+      await noMaximo(setDoc(doc(db, 'peladas', codigo, 'privado', 'chave'), { valor: chave }), ESPERA_DO_LINK)
+        .catch((erro) => console.error('Não deu para guardar a chave da pelada', erro))
     },
     async publicarPeladaCompartilhada(codigo, dados) {
       await logado
@@ -650,7 +654,16 @@ export function criarNuvemFirebase(): Nuvem {
     // ---- link da pelada ----
     async abrirLista(codigo, data) {
       const organizador = await uid()
-      await noMaximo(setDoc(listaDaPelada(codigo), { organizador, data }), ESPERA_DO_LINK)
+      const ref = listaDaPelada(codigo)
+      await noMaximo((async () => {
+        // código do dia da turma (turma-aaaammdd): confere no servidor antes de gravar para não sobrescrever o dono;
+        // cache local pendente não conta como existente
+        if (/^[A-Za-z0-9]+-[0-9]{8}$/.test(codigo)) {
+          const atual = await getDoc(ref).catch(() => null)
+          if (atual?.exists() && !atual.metadata.fromCache && !atual.metadata.hasPendingWrites) return
+        }
+        await setDoc(ref, { organizador, data })
+      })(), ESPERA_DO_LINK)
     },
     ouvirLista(codigo, aoMudar, aoErro) {
       let dados: ListaDaPelada | null = null

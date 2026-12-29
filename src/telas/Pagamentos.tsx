@@ -37,7 +37,7 @@ export function Pagamentos({ pelada, cobranca, onFechar }: { pelada: Pelada; cob
     setAviso('Pix copia e cola copiado!')
   }
   const compartilharLink = async () => {
-    const link = await cobranca.criarLink()
+    const link = await cobranca.criarLink().catch(() => null)
     if (!link) return setAviso('Sem internet/nuvem: não deu para criar o link.')
     const texto = `⚽ Pelada ${resumo.valor ? `· ${reais(resumo.valor)} cada` : ''}\nPague pelo Pix e marque seu nome (é o mesmo link da lista): ${link}`
     if (!(await compartilharTexto({ text: texto }))) { await navigator.clipboard.writeText(texto).catch(() => null); setAviso('Link copiado! É só colar no grupo.') }
