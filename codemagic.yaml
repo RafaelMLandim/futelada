@@ -26,6 +26,20 @@ workflows:
     scripts:
       - name: Instalar as dependências
         script: npm ci
+      - name: Conferir as variáveis do Firebase
+        script: |
+          if [ -z "${VITE_FIREBASE_PROJECT_ID:-}" ] || ! printf '%s' "$VITE_FIREBASE_PROJECT_ID" | grep -Eq '^[a-z][a-z0-9-]{4,29}$'; then
+            echo "ERRO: VITE_FIREBASE_PROJECT_ID inválido. Deve ser o projectId do Firebase (ex.: dois-ou-dez), não o appId."
+            exit 1
+          fi
+          if [ -z "${VITE_FIREBASE_APP_ID:-}" ] || [ "$VITE_FIREBASE_PROJECT_ID" = "$VITE_FIREBASE_APP_ID" ]; then
+            echo "ERRO: VITE_FIREBASE_APP_ID ausente ou igual a VITE_FIREBASE_PROJECT_ID."
+            exit 1
+          fi
+          if [ -z "${VITE_FIREBASE_AUTH_DOMAIN:-}" ] || printf '%s' "$VITE_FIREBASE_AUTH_DOMAIN" | grep -q ':'; then
+            echo "ERRO: VITE_FIREBASE_AUTH_DOMAIN ausente ou inválido (ex.: dois-ou-dez.firebaseapp.com)."
+            exit 1
+          fi
       - name: Gerar o site e copiar para o projeto do iPhone
         script: |
           npx vite build

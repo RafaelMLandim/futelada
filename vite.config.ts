@@ -1,9 +1,23 @@
 import react from '@vitejs/plugin-react'
-import { defineConfig } from 'vite'
+import { defineConfig, loadEnv } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
+function validarFirebaseEnv(env: Record<string, string>) {
+  const projectId = env.VITE_FIREBASE_PROJECT_ID?.trim()
+  const appId = env.VITE_FIREBASE_APP_ID?.trim()
+  const authDomain = env.VITE_FIREBASE_AUTH_DOMAIN?.trim()
+  if (projectId && (!/^[a-z][a-z0-9-]{4,29}$/.test(projectId) || (appId && projectId === appId))) {
+    throw new Error(`VITE_FIREBASE_PROJECT_ID inválido ("${projectId}"). Use o projectId do Firebase (ex.: dois-ou-dez), não o appId.`)
+  }
+  if (authDomain && authDomain.includes(':')) {
+    throw new Error(`VITE_FIREBASE_AUTH_DOMAIN inválido ("${authDomain}"). Use o domínio (ex.: dois-ou-dez.firebaseapp.com).`)
+  }
+}
+
 // https://vite.dev/config/
-export default defineConfig({
+export default defineConfig(({ mode }) => {
+  validarFirebaseEnv(loadEnv(mode, process.cwd(), 'VITE_FIREBASE_'))
+  return {
   plugins: [
     react(),
     // PWA: instala no celular ("Adicionar à tela inicial") e funciona sem internet
@@ -46,4 +60,5 @@ export default defineConfig({
       },
     }),
   ],
+  }
 })
