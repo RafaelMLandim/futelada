@@ -85,7 +85,7 @@ function Relatorio({ peladas, ano, turma }: { peladas: PeladaNoHistorico[]; ano:
   const r = relatorioDoAno(peladas, jogadoresDaTurma, ano)
   // fotos de quem tem conta, no Time do ano e no ranking
   const fotos = useFotosDasContas([...r.timeDoAno, ...r.jogadores].flatMap((jogador) => (jogador.conta ? [jogador.conta] : [])))
-  const comFotos = Object.keys(fotos).length > 0
+  const comFotos = [...r.timeDoAno, ...r.jogadores].some((jogador) => jogador.conta)
   const col = { width: 34, textAlign: 'center' as const }
   const [gerando, setGerando] = useState(false)
   const compartilhar = async () => {

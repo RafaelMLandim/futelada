@@ -4,6 +4,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { obterNuvem } from '../nuvem'
 import type { MotivoDaDenuncia } from '../nuvem/tipos'
+import { contasBloqueadas, useBloqueadas } from './bloqueios'
 import { donoDoCelular } from './donoDoCelular'
 
 const CHAVE = 'fotos:denunciadas'
@@ -46,15 +47,16 @@ export async function denunciarFoto(conta: string, motivo: MotivoDaDenuncia): Pr
   guardarDenunciada(conta)
 }
 
-/** Tira das fotos (conta → foto) as que quem está logado denunciou. */
+/** Tira das fotos (conta → foto) as que quem está logado denunciou e as de quem ele bloqueou. */
 export function semAsDenunciadas<Chave extends string>(fotos: Record<Chave, string>, contaDe: (chave: Chave) => string | undefined): Record<Chave, string> {
-  const denunciadas = new Set(lerDenunciadas())
+  const denunciadas = new Set([...lerDenunciadas(), ...contasBloqueadas().map((item) => item.id)])
   return Object.fromEntries(Object.entries(fotos).filter(([chave]) => !denunciadas.has(contaDe(chave as Chave) ?? ''))) as Record<Chave, string>
 }
 
-/** Fotos das contas para mostrar na tela (conta → foto), sem as denunciadas. Vazio até carregar ou sem internet. */
+/** Fotos das contas para mostrar na tela (conta → foto), sem as denunciadas e as bloqueadas. Vazio até carregar ou sem internet. */
 export function useFotosDasContas(contas: string[]): Record<string, string> {
   const atualizacao = useSyncExternalStore((ouvinte) => { ouvintes.add(ouvinte); return () => ouvintes.delete(ouvinte) }, () => versao)
+  useBloqueadas() // bloqueou ou desbloqueou: refaz
   const chave = [...new Set(contas)].sort().join(',')
   const [fotos, setFotos] = useState<Record<string, string>>({})
   useEffect(() => {

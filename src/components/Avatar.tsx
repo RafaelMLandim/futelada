@@ -3,9 +3,12 @@ import type { Perfil } from '../nuvem/tipos'
 import { useDadosDoJogador } from '../store/carta'
 import { useConta } from '../store/conta'
 import { useConfirmar } from '../utils/confirmacao'
-import { nomeDaLoja } from '../store/compras'
+import { useBloqueadas } from '../store/bloqueios'
+import { mostraPlanos, nomeDaLoja } from '../store/compras'
+import { usePlano } from '../store/plano'
 import { abrirLink, paginaDoSite } from '../utils/nativo'
 import { Icone } from './Icone'
+import { JogadoresBloqueados } from './JogadoresBloqueados'
 import { MeuPlano } from './MeuPlano'
 import { VoltarAoInicio } from './navegacao'
 
@@ -29,6 +32,11 @@ export function Avatar({ tamanho = 36 }: { tamanho?: number }) {
   const confirmar = useConfirmar()
   const [aberta, setAberta] = useState(false)
   const [plano, setPlano] = useState(false)
+  // onde não dá para comprar (iPhone), o plano só aparece para quem já assina
+  const temPlano = usePlano().premium
+  const comPlano = mostraPlanos() || temPlano
+  const bloqueadas = useBloqueadas()
+  const [verBloqueadas, setVerBloqueadas] = useState(false)
   const [excluindo, setExcluindo] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
   // conta com e-mail e senha: pede a senha antes de excluir (no Google, a própria conta do Google confirma)
@@ -39,7 +47,7 @@ export function Avatar({ tamanho = 36 }: { tamanho?: number }) {
   const pedirExclusao = () => confirmar({
     titulo: 'Excluir conta',
     mensagem: 'Excluir a conta apaga para sempre o histórico, as turmas, o caixa, os torneios e as cobranças que você criou. '
-      + `Se você assina o Pro ou o Ultimate, cancele a assinatura na ${nomeDaLoja()}: excluir a conta não cancela a cobrança. Deseja excluir?`,
+      + (comPlano ? `Se você assina o Pro ou o Ultimate, cancele a assinatura na ${nomeDaLoja()}: excluir a conta não cancela a cobrança. ` : '') + 'Deseja excluir?',
     botao: 'Excluir',
     perigo: true,
     aoConfirmar: () => (perfil.comSenha ? setSenha('') : void excluir()),
@@ -67,10 +75,11 @@ export function Avatar({ tamanho = 36 }: { tamanho?: number }) {
                 <div style={{ fontWeight: 800, fontSize: 18, color: 'var(--navy)' }}>{perfil.nome ?? perfil.email}</div>
                 {perfil.nome && perfil.email && <div className="mut">{perfil.email}</div>}
               </div>
-              <button className="btn w" onClick={() => { setAberta(false); setPlano(true) }}><Icone nome="trofeu" /> Meu plano</button>
+              {comPlano && <button className="btn w" onClick={() => { setAberta(false); setPlano(true) }}><Icone nome="trofeu" /> Meu plano</button>}
               {voltarAoInicio && (
                 <button className="btn" onClick={() => { setAberta(false); voltarAoInicio() }}><Icone nome="inicio" /> Voltar ao início</button>
               )}
+              <button className="btn w sm" onClick={() => { setAberta(false); setVerBloqueadas(true) }}>Jogadores bloqueados{bloqueadas.length > 0 && ` (${bloqueadas.length})`}</button>
               <button className="btn r sm" onClick={() => { setAberta(false); void sair() }}>Sair da conta</button>
               <button className="btn w sm" onClick={() => setAberta(false)}>Fechar</button>
               {erro && <div role="status" className="mut" style={{ color: 'var(--vermelho)', fontWeight: 600 }}>{erro}</div>}
@@ -85,6 +94,7 @@ export function Avatar({ tamanho = 36 }: { tamanho?: number }) {
           </section>
         </div>
       )}
+      {verBloqueadas && <JogadoresBloqueados onFechar={() => setVerBloqueadas(false)} />}
       {plano && <MeuPlano onFechar={() => setPlano(false)} />}
       {senha !== null && (
         <div className="modal" role="dialog" aria-modal="true" aria-label="Confirme a senha" onClick={() => setSenha(null)}>

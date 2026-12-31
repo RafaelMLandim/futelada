@@ -1607,3 +1607,14 @@ Decidido: a carta do torneio fica **separada** da pelada; quem foi digitado pelo
 - **1.0.33 não resolveu (08/12/2026):** nos logs do Cloud Run, `tokenDoAparelho` **nunca foi chamada**. A ponte falha ou trava antes de pedir o token (suspeita: `FirebaseAuthentication.getCurrentUser()` na primeira abertura), então o app cai no banco da web. Risco: até 12 s de espera da ponte em cada abertura do iPhone.
 - **1.0.34 (09/12/2026), PR #1 de um amigo:** no Safari/WebKit da Apple, o `initializeFirestore` passa `useFetchStreams: false` além do `experimentalForceLongPolling`. Isso faz o SDK web usar XHR em vez de fetch com stream, o caminho que o WebKit segura. Teste: `testes-e2e/safari-webkit.mjs` (Playwright WebKit; `SIMULAR=1` imita o fetch preso).
 - **Próximo passo (1.0.35), conforme o teste da 1.0.34 no iPhone:** se o link funcionar, desligar o banco nativo (fica só o SDK web com XHR). Se não funcionar, consertar a ponte (pular `getCurrentUser` na primeira vez, prazo em cada etapa, prazo do link independente da ponte). Nos dois casos, tela de logs escondida (5 toques na versão em Ajustes).
+
+## 37. Versão 1.0.36 (29/12/2026): bloquear jogador, termos e iPhone sem limite
+
+Correções pedidas pela revisão da App Store (roteiro em `loja/revisao-app-store.md`).
+
+- **Bloquear:** tocar na foto (ou no círculo) de quem tem conta → "Bloquear". Some a foto, o nome no bolão, as confirmações
+  pelo link e as peladas que a pessoa organiza. Fica em `usuarios/{uid}/bloqueados`, com cópia no celular. O nome que o
+  organizador digitou na fila e nos resultados continua aparecendo. Desbloquear: foto no topo → "Jogadores bloqueados".
+- **iPhone sem limite:** enquanto não há compras na App Store, a cobrança vale como desligada no iPhone.
+- **Termos e privacidade:** conteúdo ofensivo proibido, denúncia, bloqueio e login da Apple.
+- **Chave de upload do Android:** a antiga se perdeu; a nova vale a partir de 31/12/2026 00:43.

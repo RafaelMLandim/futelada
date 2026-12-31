@@ -55,7 +55,7 @@ export function Times({ hook, inscricao, onSorteio }: { hook: TorneioHook; inscr
   // cor do time novo: a menos usada (com mais de 21 times, as cores se repetem)
   const criarTime = () => {
     // torneio grátis: até 8 times (PLANO.md, seção 14.1); com o Ultimate, sem limite
-    if (torneio.limiteDeTimes && !plano.ultimate && torneio.times.length >= torneio.limiteDeTimes) return setPremium(true)
+    if (torneio.limiteDeTimes && plano.cobrancaAtiva && !plano.ultimate && torneio.times.length >= torneio.limiteDeTimes) return setPremium(true)
     const vezes = (cor: string) => torneio.times.filter((t) => t.cor === cor).length
     const cor = [...CORES_TORNEIO].sort((a, b) => vezes(a.cor) - vezes(b.cor))[0].cor
     setEditando(novoTime(`TIME ${torneio.times.length + 1}`, cor))

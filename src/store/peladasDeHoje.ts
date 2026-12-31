@@ -7,6 +7,7 @@ import { todosOsJogadores } from '../logic'
 import { codigoDoDia, ehDiaDePelada, proximasDatas, temHorario, textoDaData, textoDaHora, type Horario } from '../logic/agenda'
 import { obterNuvem } from '../nuvem'
 import type { AgendaDaTurma, ConfirmadoNaLista, PeladaCompartilhada } from '../nuvem/tipos'
+import { useBloqueadas } from './bloqueios'
 import { usePeladasDaTurma } from './compartilhamento'
 import { useConta } from './conta'
 import { completarEstado } from './migracao'
@@ -59,8 +60,10 @@ function useAgendas() {
   const organizo = new Set((turmas ?? []).map((turma) => turma.id))
   const minhas: AgendaDaTurma[] = !eu ? [] : (turmas ?? []).flatMap((turma) => (temHorario(turma)
     ? [{ turma: turma.id, dono: turma.dono ?? eu, nomeDoDono: turma.dono && turma.dono !== eu ? (turma.nomesDosOrganizadores?.[turma.dono] ?? null) : null, nomeDaTurma: turma.nome, dias: turma.dias, hora: turma.hora, contas: [] }] : []))
-  const dosOutros = agendas?.filter((agenda) => agenda.dono !== eu && !organizo.has(agenda.turma)) ?? null
-  return { agendas: dosOutros && [...minhas, ...dosOutros], agora, eu, organizo }
+  // as peladas de quem esta conta bloqueou não aparecem (seção 37)
+  const bloqueadas = new Set(useBloqueadas().map((item) => item.id))
+  const dosOutros = agendas?.filter((agenda) => agenda.dono !== eu && !organizo.has(agenda.turma) && !bloqueadas.has(agenda.dono)) ?? null
+  return { agendas: dosOutros && [...minhas, ...dosOutros], agora, eu, organizo, bloqueadas }
 }
 
 /** Pelada que ainda vai acontecer (outro dia): só para saber, a presença abre no dia. */
@@ -84,7 +87,7 @@ export function useProximasPeladas(): ProximaPelada[] | null {
 /** As peladas de hoje desta conta (null = carregando). */
 export function usePeladasDeHoje(): PeladaDeHoje[] | null {
   const aoVivo = usePeladasDaTurma()
-  const { agendas, agora, eu, organizo } = useAgendas()
+  const { agendas, agora, eu, organizo, bloqueadas } = useAgendas()
 
   // as agendas de hoje (a presença abre só no dia) e o código da lista do dia de cada uma
   const dia = agora.toDateString()
@@ -129,7 +132,7 @@ export function usePeladasDeHoje(): PeladaDeHoje[] | null {
   })
   // as peladas ao vivo de turmas sem dia e hora (ou de outro dia): como antes, só depois que o organizador começa
   const jaTem = new Set(daAgenda.map((item) => item.codigo))
-  const soAoVivo: PeladaDeHoje[] = aoVivo.filter((pelada) => !jaTem.has(pelada.codigo)).map((pelada) => ({
+  const soAoVivo: PeladaDeHoje[] = aoVivo.filter((pelada) => !jaTem.has(pelada.codigo) && (!bloqueadas.has(pelada.dono) || (!!pelada.turma && organizo.has(pelada.turma)))).map((pelada) => ({
     codigo: pelada.codigo, nome: pelada.nomeDaTurma ?? 'Pelada', horario: null, organizador: pelada.dono, nomeDoDono: pelada.nomeDoDono,
     aoVivo: pelada, comecou: peladaComecou(pelada), confirmados: 0, euConfirmado: false, noControle: !!eu && pelada.controlador === eu,
     minha: false, organizo: !!pelada.turma && organizo.has(pelada.turma), turma: pelada.turma ?? '',

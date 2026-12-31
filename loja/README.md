@@ -17,7 +17,7 @@ PLANO.md, seção 14.4).
   `~/.config/dois-ou-dez/keystore.properties` (só o dono do computador lê). **Faça um backup dos dois
   arquivos** (num pendrive ou num cofre de senhas): sem eles não dá para mandar atualizações (dá para pedir
   ao Google uma chave nova, mas leva dias).
-- SHA-1 da chave de upload: `1F:4C:69:6C:01:70:CA:84:82:BB:D7:3A:7C:0D:58:4A:D7:B3:D2:60` (já cadastrada
+- SHA-1 da chave de upload (nova, vale a partir de 31/12/2026 00:43): `B1:A7:1F:07:69:82:AE:DE:63:24:C2:EF:41:9E:3E:D9:F0:54:73:9A` (falta conferir se está cadastrada
   no Firebase, para o login com Google funcionar na versão de loja).
 - O app assinado com ela sai com `npm run android:loja` (`android/app/build/outputs/bundle/release/app-release.aab`).
 - A cada atualização, aumentar `versionCode` (e `versionName`) em `android/app/build.gradle`.

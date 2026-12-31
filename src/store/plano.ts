@@ -1,16 +1,17 @@
 // Plano pago da conta (PLANO.md, seção 14): o que a pessoa pode usar e o contador das peladas grátis.
 
 import { useEffect } from 'react'
-import { situacaoDoPlano, type DadosDoPlano, type Situacao } from '../logic/plano'
+import { dadosNesteAparelho, situacaoDoPlano, type DadosDoPlano, type Situacao } from '../logic/plano'
 import { obterNuvem } from '../nuvem'
 import type { ComecoDaPelada } from '../nuvem/tipos'
 import { codigoDoAparelho } from '../utils/nativo'
+import { mostraPlanos } from './compras'
 import { useLembrado } from './lembrado'
 
 const SEM_DADOS: DadosDoPlano = { plano: null, contadores: null, aparelho: null, config: null }
 const agora = () => Date.now()
 
-/** Situação do plano (sem nuvem ou sem internet: tudo liberado). */
+/** Situação do plano (sem nuvem, sem internet ou onde não dá para comprar: tudo liberado). */
 export function usePlano(): Situacao {
   const [dados, setDados] = useLembrado<DadosDoPlano>('plano', SEM_DADOS, true)
   useEffect(() => {
@@ -21,7 +22,7 @@ export function usePlano(): Situacao {
     })
     return () => { vivo = false; parar() }
   }, [])
-  return situacaoDoPlano(dados, agora())
+  return situacaoDoPlano(dadosNesteAparelho(dados, mostraPlanos()), agora())
 }
 
 /** Torneio novo com crédito: o servidor desconta 1. false = sem crédito; erro = sem internet. */

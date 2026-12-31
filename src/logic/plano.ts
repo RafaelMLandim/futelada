@@ -101,3 +101,10 @@ export const ULTIMATE_MENSAL = 49.9
 export function porJogadorPorMes(valorPorMes: number, jogadores: number): number {
   return Math.ceil((valorPorMes / Math.max(1, jogadores)) * 100) / 100
 }
+
+/**
+ * Os dados que valem neste aparelho: onde não dá para comprar (o iPhone, até ligar as compras da App Store), a cobrança
+ * vale como desligada. Ninguém fica preso num limite sem ter como pagar.
+ */
+export const dadosNesteAparelho = (dados: DadosDoPlano, daParaComprar: boolean): DadosDoPlano =>
+  (daParaComprar ? dados : { ...dados, config: { ...dados.config, ativa: false } })

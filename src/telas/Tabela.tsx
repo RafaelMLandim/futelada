@@ -73,7 +73,7 @@ export function Tabela({ pelada, data, cobranca }: { pelada: Pelada; data?: stri
   const goleiroNaSelecao = goleiroDaSelecao(estado) // o goleiro fixo que mais venceu
   const contas = contasDaPelada(estado) // id do jogador → conta (quem entrou com a conta tem foto)
   const fotos = useFotosDasContas(Object.values(contas))
-  const comFotos = Object.keys(fotos).length > 0
+  const comFotos = Object.keys(contas).length > 0
   const lideresDePasse = garcons(estado)
   const cartoes = cartoesDoDia(estado)
   const placarColetes = placarDosColetes(estado)

@@ -54,7 +54,8 @@ TABELA E ESTATÍSTICAS
 • Histórico das peladas e ranking da temporada da turma, com o Time do ano.
 
 COMPARTILHE A PELADA
-• Mande o link para a galera acompanhar o jogo ao vivo, sem precisar instalar nada.
+• Mande o link no grupo: a galera confirma presença e paga o campo sem precisar instalar nada.
+• Quem é da turma acompanha o jogo ao vivo pelo app.
 • O celular vai descarregar? Passe o controle para um amigo marcar no seu lugar e retome quando quiser.
 
 CAMPO PAGO

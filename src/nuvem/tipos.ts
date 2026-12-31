@@ -46,6 +46,8 @@ export type PeladaDaTurma = PeladaCompartilhada & { codigo: string }
 /** O que o jogador escolhe no perfil. */
 /** fotoRemovida: o servidor tirou a foto e o apelido por denúncias (o dono vê o aviso até escolher outra foto). */
 export type DadosDoJogador = { foto: string | null; apelido: string | null; fotoRemovida?: boolean }
+/** Uma conta que esta pessoa bloqueou (PLANO.md, seção 37). `id` = a conta; `nome` = como ela aparecia ao ser bloqueada. */
+export type ContaBloqueada = { id: string; nome: string; data: number }
 export type MotivoDaDenuncia = 'impropria' | 'nao-e-a-pessoa' | 'outro'
 /** Link da pelada (PLANO.md, seção 17.2): o que quem abre o link vê. */
 export type ListaDaPelada = { organizador: string; data: string }
@@ -285,6 +287,10 @@ export interface Nuvem {
   retirarDaCarta(data: number, contas: string[]): Promise<void>
   /** Denuncia a foto ou o apelido de outra conta (com 3 pessoas diferentes, o servidor tira). */
   denunciarFoto(conta: string, motivo: MotivoDaDenuncia): Promise<void>
+  /** As contas que quem está logado bloqueou (só avisa com login). */
+  ouvirBloqueadas(aoMudar: (dono: string, contas: ContaBloqueada[]) => void): () => void
+  bloquearConta(conta: ContaBloqueada): Promise<void>
+  desbloquearConta(conta: string): Promise<void>
   /** Fotos de quem jogou com conta (conta → foto; quem não escolheu foto não vem). */
   fotosDasContas(contas: string[]): Promise<Record<string, string>>
 

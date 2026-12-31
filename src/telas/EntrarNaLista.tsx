@@ -3,6 +3,7 @@ import { LuvaDoGoleiro } from '../components/LuvaDoGoleiro'
 import { Barra } from '../components/Barra'
 import { obterNuvem } from '../nuvem'
 import type { ConfirmadoNaLista, ListaDaPelada } from '../nuvem/tipos'
+import { nomeVisivel, useBloqueadas } from '../store/bloqueios'
 import { ENDERECO_NA_LOJA } from '../store/compras'
 import { primeiroNome, useDadosDoJogador } from '../store/carta'
 import { useConta } from '../store/conta'
@@ -24,6 +25,7 @@ export function EntrarNaLista({ codigo, abas }: { codigo: string; abas?: ReactNo
   const [apelidoEditado, setApelidoEditado] = useState<string | null>(null)
   const [lista, setLista] = useState<ListaDaPelada | null | undefined>(undefined)
   const recemAberto = useRecemAberto()
+  useBloqueadas() // o nome de quem esta conta bloqueou não aparece
   const [confirmados, setConfirmados] = useState<ConfirmadoNaLista[]>([])
   const [eu, setEu] = useState<string | null>(null)
   const [nome, setNome] = useState('')
@@ -155,7 +157,7 @@ export function EntrarNaLista({ codigo, abas }: { codigo: string; abas?: ReactNo
             <section className="panel">
               <div className="ph"><span>Confirmados <span className="num">({confirmados.length})</span></span></div>
               {confirmados.length === 0 && <div className="pb mut">Ninguém confirmou ainda. Seja o primeiro!</div>}
-              {confirmados.map((confirmado) => <div key={confirmado.id} className="tr"><span className="nome">{confirmado.nome}</span>{confirmado.goleiro && <LuvaDoGoleiro tamanho={26} rotulo="goleiro" />}{confirmado.naFila && <span className="mut">{confirmado.goleiro ? 'no gol' : 'na fila'}</span>}</div>)}
+              {confirmados.map((confirmado) => <div key={confirmado.id} className="tr"><span className="nome">{confirmado.comConta ? nomeVisivel(confirmado.id, confirmado.nome) : confirmado.nome}</span>{confirmado.goleiro && <LuvaDoGoleiro tamanho={26} rotulo="goleiro" />}{confirmado.naFila && <span className="mut">{confirmado.goleiro ? 'no gol' : 'na fila'}</span>}</div>)}
             </section>
           </>
         )}

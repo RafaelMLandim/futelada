@@ -196,6 +196,7 @@ export function criarNuvemFirebase(): Nuvem {
   const inscricao = (codigo: string) => doc(db, 'inscricoes', codigo)
   const participacoes = (dono: string) => collection(db, 'usuarios', dono, 'participacoes')
   const pedidosDoTorneio = (torneio: string) => collection(db, 'torneios', torneio, 'pedidos')
+  const contasBloqueadas = (dono: string) => collection(db, 'usuarios', dono, 'bloqueados')
   const meusBoloes = (dono: string) => collection(db, 'usuarios', dono, 'boloes')
   const torneiosEncerrados = (dono: string) => collection(db, 'usuarios', dono, 'torneiosEncerrados')
   const participantesDoBolao = (torneio: string) => collection(db, 'torneios', torneio, 'bolao')
@@ -1209,6 +1210,30 @@ export function criarNuvemFirebase(): Nuvem {
       await logado
       await (await funcaoDoServidor('denunciarFoto'))({ conta, motivo })
     },
+    ouvirBloqueadas(aoMudar) {
+      let parar = () => {}
+      let dono: string | null | undefined
+      const pararAuth = onIdTokenChanged(auth, (u) => {
+        const agora = u && !u.isAnonymous ? u.uid : null
+        if (agora === dono) return
+        dono = agora
+        parar()
+        parar = () => {}
+        if (!agora) return
+        parar = onSnapshot(contasBloqueadas(agora), (resultado) => {
+          // vazio só no cache (ainda não falou com o servidor) não quer dizer que não bloqueou ninguém
+          if (resultado.empty && resultado.metadata.fromCache) return
+          aoMudar(agora, resultado.docs.map((documento) => ({ nome: '', data: 0, ...(documento.data() as object), id: documento.id })))
+        }, () => {})
+      })
+      return () => { pararAuth(); parar() }
+    },
+    async bloquearConta({ id, nome, data }) {
+      await setDoc(doc(contasBloqueadas(await uid()), id), { nome, data })
+    },
+    async desbloquearConta(conta) {
+      await deleteDoc(doc(contasBloqueadas(await uid()), conta))
+    },
     async retirarDaCarta(data, contas) {
       await logado
       if (!contas.length) return
@@ -1255,7 +1280,7 @@ export function criarNuvemFirebase(): Nuvem {
       }
       const dono = u.uid
       const docs = async (q: Parameters<typeof getDocs>[0]) => (await getDocs(q)).docs.map((d) => d.ref as DocumentReference)
-      const refs: DocumentReference[] = [...await docs(caixa(dono)), ...await docs(caixinhas(dono)), ...await docs(historico(dono)), ...await docs(participacoes(dono)), ...await docs(torneiosEncerrados(dono)), doc(db, 'perfis', dono)]
+      const refs: DocumentReference[] = [...await docs(caixa(dono)), ...await docs(caixinhas(dono)), ...await docs(historico(dono)), ...await docs(participacoes(dono)), ...await docs(torneiosEncerrados(dono)), ...await docs(contasBloqueadas(dono)), doc(db, 'perfis', dono)]
       for (const t of await docs(turmasAntigas(dono))) refs.push(...await docs(jogadoresAntigos(dono, t.id)), t)
       // as turmas compartilhadas (seção 33): com outros organizadores, a turma fica com eles (passa a organização
       // antes de sair); sozinho, ela sai inteira

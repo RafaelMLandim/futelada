@@ -37,7 +37,7 @@ export function TorneioApp({ onInicio }: { onInicio: () => void }) {
   const [premium, setPremium] = useState(false)
   const confirmar = useConfirmar()
   // inscrição dos times pelo link: o celular do organizador junta os times que chegam (em qualquer aba)
-  const inscricao = useInscricaoDoTorneio(hook, torneio?.limiteDeTimes && !plano.ultimate ? torneio.limiteDeTimes : null)
+  const inscricao = useInscricaoDoTorneio(hook, torneio?.limiteDeTimes && plano.cobrancaAtiva && !plano.ultimate ? torneio.limiteDeTimes : null)
   // a carta de quem joga com conta: o celular do organizador manda os números a cada jogo que acaba
   useTorneioNaCarta(hook)
   useTorneioNoHistorico(hook)

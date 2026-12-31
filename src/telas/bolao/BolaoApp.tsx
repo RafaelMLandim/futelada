@@ -5,6 +5,8 @@ import { useEffect, useState } from 'react'
 import { Barra } from '../../components/Barra'
 import { Camisa } from '../../components/Camisa'
 import { useConta } from '../../store/conta'
+import { FotoDoJogador } from '../../components/FotoDoJogador'
+import { nomeVisivel } from '../../store/bloqueios'
 import { useFotosDasContas } from '../../store/denuncias'
 import { codigoDoBolao, entrarNoBolao, linkDoBolao, useBolao, useMeusBoloes, type BolaoHook } from '../../store/bolao'
 import {
@@ -357,17 +359,19 @@ const corDaPessoa = (uid: string) => CORES_DAS_PESSOAS[[...uid].reduce((soma, le
 
 function AbaRanking({ bolao, torneio, eu }: { bolao: BolaoHook; torneio: Torneio; eu: string }) {
   const fotos = useFotosDasContas(bolao.ranking.map((linha) => linha.uid))
+  // quem esta conta bloqueou aparece sem o nome (useFotosDasContas já refaz a tela ao bloquear)
+  const ranking = bolao.ranking.map((linha) => ({ ...linha, nome: nomeVisivel(linha.uid, linha.nome), nomeDele: linha.nome }))
   const [aviso, setAviso] = useState<string | null>(null)
   const iniciais = (nome: string) => nome.split(/\s+/).map((parte) => parte[0]).join('').slice(0, 2).toUpperCase()
   const foto = (uid: string, nome: string, tamanho: number) => fotos[uid]
     ? <img src={fotos[uid]} alt="" style={{ width: tamanho, height: tamanho, borderRadius: '50%', objectFit: 'cover', border: '2px solid var(--borda)', background: '#fff', flex: 'none' }} />
     : <span className="num" style={{ width: tamanho, height: tamanho, borderRadius: '50%', background: corDaPessoa(uid), color: '#fff', display: 'grid', placeItems: 'center', fontSize: tamanho * 0.4, border: '2px solid var(--borda)', flex: 'none' }}>{iniciais(nome)}</span>
   const compartilhar = async () => {
-    const topo = bolao.ranking.slice(0, 10).map((linha) => `${linha.posicao}º ${linha.nome} · ${linha.pontos} pts`).join('\n')
+    const topo = ranking.slice(0, 10).map((linha) => `${linha.posicao}º ${linha.nome} · ${linha.pontos} pts`).join('\n')
     const texto = `🎯 Bolão · ${torneio.nome}\n${topo}\n\nEntre e palpite: ${linkDoBolao(torneio.codigoDoBolao ?? torneio.nuvem?.codigo ?? '')}`
     if (!(await compartilharTexto({ text: texto }))) { await navigator.clipboard.writeText(texto).catch(() => null); setAviso('Ranking copiado! É só colar no grupo.') }
   }
-  const podio = bolao.ranking.slice(0, 3)
+  const podio = ranking.slice(0, 3)
   return (
     <>
       <section className="panel">
@@ -385,11 +389,11 @@ function AbaRanking({ bolao, torneio, eu }: { bolao: BolaoHook; torneio: Torneio
           </div>
         )}
         <div className="ph">Classificação<span className="sub">pts · cravados</span></div>
-        {bolao.ranking.length === 0 && <div className="pb mut">Ninguém entrou no bolão ainda.</div>}
-        {bolao.ranking.map((linha) => (
+        {ranking.length === 0 && <div className="pb mut">Ninguém entrou no bolão ainda.</div>}
+        {ranking.map((linha) => (
           <div key={linha.uid} className="tr" style={{ minHeight: 50, gap: 8, ...(linha.uid === eu && { background: 'var(--amarelo-claro)', boxShadow: 'inset 4px 0 0 var(--amarelo)' }) }}>
             <span className="num" style={{ width: 26, textAlign: 'center', fontSize: 20 }}>{linha.posicao}</span>
-            {foto(linha.uid, linha.nome, 34)}
+            <FotoDoJogador foto={fotos[linha.uid]} conta={linha.uid} nome={linha.nomeDele} comEspaco gatilho={foto(linha.uid, linha.nome, 34)} />
             <span className="nome">{linha.uid === eu ? 'Você' : linha.nome}</span>
             <span className="mut" style={{ fontSize: 12, fontWeight: 600, minWidth: 40, textAlign: 'right' }}>{linha.cravados} 🎯</span>
             <span className="num" style={{ fontSize: 22, minWidth: 36, textAlign: 'right' }}>{linha.pontos}</span>

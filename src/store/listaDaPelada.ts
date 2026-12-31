@@ -1,20 +1,24 @@
 // Link da pelada, lado do organizador (PLANO.md, seção 17.2): quem abre o link se coloca nos Confirmados, e o
 // organizador toca em quem chegou para pôr na fila. O link nunca mexe na fila sozinho.
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { adicionarJogador, chegouGoleiro, contaNaLista, ligarConta, nomeSemRepetir, novoJogador, quemChegouNaTurma, removerJogador, todosOsJogadores, type JogadorDaTurma } from '../logic'
 import { novoCodigo } from '../logic/torneio'
 import { obterNuvem } from '../nuvem'
 import type { ConfirmadoNaLista } from '../nuvem/tipos'
 import type { Estado } from '../types/pelada'
 import { dataHoje, maiusculas } from '../utils/formatar'
+import { useBloqueadas } from './bloqueios'
 import { codigoDaPelada, linkDaPelada } from './linkDaPelada'
 import type { Pelada } from './usePelada'
 
 export function useListaDaPelada(pelada: Pelada, ativa: boolean, turma: readonly JogadorDaTurma[] = []) {
   const { app, aplicar } = pelada
   const codigo = ativa ? (app.estado.listaDaPelada ?? null) : null
-  const [confirmados, setConfirmados] = useState<ConfirmadoNaLista[]>([])
+  const [todosConfirmados, setConfirmados] = useState<ConfirmadoNaLista[]>([])
+  // a confirmação de quem o organizador bloqueou não aparece para ele (seção 37)
+  const bloqueadas = useBloqueadas()
+  const confirmados = useMemo(() => todosConfirmados.filter((item) => !item.comConta || !bloqueadas.some((conta) => conta.id === item.id)), [todosConfirmados, bloqueadas])
   // o código do link criado agora (o estado da pelada só traz ele no próximo render)
   const codigoCriado = useRef<string | null>(null)
   // o código cuja presença no servidor já foi confirmada nesta abertura (evita confiar no abrirListaDoDia de 2,5 s)

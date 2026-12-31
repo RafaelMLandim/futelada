@@ -43,15 +43,15 @@ export function MeuPlano({ onFechar }: { onFechar: () => void }) {
               <div style={{ width: `${(usadas / PELADAS_GRATIS) * 100}%`, height: '100%', background: usadas >= PELADAS_GRATIS ? 'var(--vermelho)' : 'var(--verde)' }} />
             </div>
           )}
-          <div className="mut" style={{ color: 'var(--navy)', fontWeight: 600 }}>
+          {mostraPlanos() && <div className="mut" style={{ color: 'var(--navy)', fontWeight: 600 }}>
             Torneios: {s.ultimate ? 'ilimitados, com o Ultimate' : s.torneioGratis ? `o 1º é grátis (até ${TIMES_DO_TORNEIO_GRATIS} times)` : s.creditosTorneio > 0 ? `${s.creditosTorneio} ${s.creditosTorneio === 1 ? 'crédito' : 'créditos'} de torneio` : mostraPlanos() ? 'Torneio avulso, R$ 34,90 cada' : 'o 1º grátis já foi usado'}
-          </div>
+          </div>}
           {s.diasParaVencer !== null && s.diasParaVencer <= AVISO_DE_VENCIMENTO && (
             <div className="mut" style={{ background: 'var(--amarelo-claro)', border: '1px solid var(--amarelo)', borderRadius: 5, padding: '8px 10px', color: 'var(--navy)', fontWeight: 600 }}>
               {s.diasParaVencer === 1 ? 'Falta 1 dia' : `Faltam ${s.diasParaVencer} dias`} para o seu Pro vencer.{mostraPlanos() && ' Renove por mais 12 meses (Pix ou cartão).'}
             </div>
           )}
-          {!s.cobrancaAtiva && (
+          {!s.cobrancaAtiva && mostraPlanos() && (
             <div className="mut" style={{ background: 'var(--amarelo-claro)', border: '1px solid var(--amarelo)', borderRadius: 5, padding: '8px 10px', color: 'var(--navy)' }}>
               Durante o lançamento, o app está todo liberado.
             </div>
